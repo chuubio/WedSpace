@@ -6,7 +6,6 @@ import DecorationCard from '../components/DecorationCard.vue'
 import DecorationDetailModal from '../components/DecorationDetailModal.vue'
 import DecorationFormModal from '../components/DecorationFormModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
-import VintageOrnament from '../components/VintageOrnament.vue'
 
 const auth = useAuthStore()
 const API = 'http://localhost:3000/api'
@@ -157,133 +156,114 @@ onMounted(muat)
 
 <template>
   <section class="space-y-6">
-    <!-- Banner Header & Navigation Tabs -->
-    <div class="ws-paper-card bg-grid-paper overflow-hidden">
-      <!-- Striped Top Ribbon -->
-      <div class="bg-stripes-pink flex flex-wrap items-center justify-between gap-2 border-b-2 border-licorice px-6 py-2.5">
-        <span class="ws-eyebrow">HYBRID DECORATION CATALOG</span>
-        <div class="flex items-center gap-1.5 text-xs font-bold text-cherry">
-          <i class="fa-solid fa-folder-closed"></i>
-          <span>Katalog Pribadi WO</span>
-        </div>
+    <!-- Editorial Header on Deep Maroon -->
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-ivory/15 pb-5">
+      <div>
+        <p class="mr-rule-label text-ivory/65">Katalog Pribadi WO</p>
+        <h1 class="font-heading mt-3 text-3xl font-black tracking-tight text-ivory md:text-4xl">Katalog Saya</h1>
+        <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-ivory/75">
+          Kelola inventaris dekorasi milik Anda. Item baru otomatis berstatus <strong class="font-semibold text-ivory">Private</strong> dan dapat dibagikan ke <strong class="font-semibold text-ivory">Katalog Komunitas</strong>.
+        </p>
       </div>
 
-      <!-- Main Header Content -->
-      <div class="flex flex-wrap items-center justify-between gap-4 p-6 md:p-8">
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-heading text-4xl font-bold text-licorice md:text-5xl">Katalog Saya</h1>
-            <VintageOrnament variant="ticket-stamp" label="Pribadi" />
-          </div>
-          <p class="mt-2 text-sm text-muted max-w-2xl leading-relaxed">
-            Kelola inventaris dekorasi milikmu. Dekorasi yang baru ditambahkan otomatis berstatus <strong>Private</strong>. 
-            Kamu dapat membagikannya ke <strong>Katalog Komunitas</strong> agar dapat digunakan oleh sesama Wedding Organizer.
-          </p>
-        </div>
+      <button
+        type="button"
+        class="ws-btn-cream px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
+        @click="bukaTambah"
+      >
+        <i class="fa-solid fa-plus mr-2 text-xs text-crimson"></i>Tambah Dekorasi
+      </button>
+    </div>
 
-        <button
-          type="button"
-          class="ws-btn-cherry px-6 py-3.5 text-sm font-bold uppercase tracking-wider shadow-md hover:scale-[1.02] transition-transform"
-          @click="bukaTambah"
-        >
-          <i class="fa-solid fa-plus mr-2 text-base"></i>Tambah Dekorasi
-        </button>
-      </div>
-
-      <!-- Tab Navigation Switcher -->
-      <div class="flex items-center gap-2 border-t-2 border-licorice bg-marshmallow px-6 py-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-muted mr-2">Tampilan:</span>
-        <RouterLink
-          to="/katalog/saya"
-          class="rounded-lg border-2 border-licorice bg-paper px-4 py-1.5 text-xs font-bold text-cherry shadow-[2px_2px_0px_#7F1125]"
-        >
-          <i class="fa-solid fa-box-open mr-1.5"></i>Katalog Saya ({{ totalSemua }})
-        </RouterLink>
-        <RouterLink
-          to="/katalog/komunitas"
-          class="rounded-lg border border-licorice/40 bg-marshmallow px-4 py-1.5 text-xs font-bold text-licorice hover:bg-paper transition-colors"
-        >
-          <i class="fa-solid fa-users-viewfinder mr-1.5 text-cherry"></i>Katalog Komunitas &amp; Platform
-        </RouterLink>
-      </div>
+    <!-- Tab Navigation Switcher on Deep Maroon -->
+    <div class="flex flex-wrap items-center gap-2">
+      <RouterLink
+        to="/katalog/saya"
+        class="rounded-[3px] bg-ivory px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] text-burgundy"
+      >
+        <i class="fa-solid fa-box-open mr-1.5 text-crimson"></i>Katalog Saya ({{ totalSemua }})
+      </RouterLink>
+      <RouterLink
+        to="/katalog/komunitas"
+        class="rounded-[3px] bg-burgundy-deep px-4 py-2 text-xs font-medium uppercase tracking-[0.08em] text-ivory/80 transition-colors hover:bg-burgundy-soft hover:text-ivory"
+      >
+        <i class="fa-solid fa-users-viewfinder mr-1.5"></i>Katalog Komunitas &amp; Platform
+      </RouterLink>
     </div>
 
     <!-- Feedback Notification Alerts -->
     <div
       v-if="pesanSukses"
-      class="flex items-center justify-between rounded-xl border-2 border-licorice bg-apple/60 px-5 py-3 text-sm font-bold text-licorice shadow-sm"
+      class="flex items-center justify-between rounded-[3px] bg-burgundy-deep px-5 py-3 text-sm font-medium text-ivory"
     >
       <div class="flex items-center gap-2">
-        <i class="fa-solid fa-circle-check text-apple text-base"></i>
+        <i class="fa-solid fa-circle-check text-ivory/80"></i>
         <span>{{ pesanSukses }}</span>
       </div>
-      <button type="button" class="text-licorice/60 hover:text-licorice" @click="pesanSukses = ''">
+      <button type="button" class="text-ivory/60 hover:text-ivory" @click="pesanSukses = ''">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
 
     <div
       v-if="error"
-      class="flex items-center justify-between rounded-xl border-2 border-licorice bg-strawberry/80 px-5 py-3 text-sm font-bold text-cherry shadow-sm"
+      class="flex items-center justify-between rounded-[3px] bg-crimson/90 px-5 py-3 text-sm font-medium text-ivory"
     >
       <div class="flex items-center gap-2">
-        <i class="fa-solid fa-circle-exclamation text-base"></i>
+        <i class="fa-solid fa-circle-exclamation"></i>
         <span>{{ error }}</span>
       </div>
-      <button type="button" class="text-cherry/60 hover:text-cherry" @click="error = ''">
+      <button type="button" class="text-ivory/70 hover:text-ivory" @click="error = ''">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
 
-    <!-- Summary Stats Tickets -->
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <div class="ws-ticket bg-paper p-4 text-center">
-        <p class="font-heading text-3xl font-bold text-licorice">{{ totalSemua }}</p>
-        <p class="ws-eyebrow mt-1 text-muted">Total Koleksi</p>
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div class="ws-paper-card p-4 text-center">
+        <p class="font-heading text-3xl font-black text-burgundy">{{ totalSemua }}</p>
+        <p class="ws-eyebrow mt-1">Total Koleksi</p>
       </div>
 
-      <div class="ws-ticket bg-violet/30 p-4 text-center">
-        <p class="font-heading text-3xl font-bold text-licorice">{{ totalPrivate }}</p>
-        <p class="ws-eyebrow mt-1 text-licorice font-bold">
-          <i class="fa-solid fa-lock text-[0.6875rem] mr-1"></i>Private
+      <div class="ws-paper-card p-4 text-center">
+        <p class="font-heading text-3xl font-black text-burgundy">{{ totalPrivate }}</p>
+        <p class="ws-eyebrow mt-1 !text-burgundy/80">
+          <i class="fa-solid fa-lock mr-1 text-[0.65rem]"></i>Private
         </p>
       </div>
 
-      <div class="ws-ticket bg-apple/35 p-4 text-center">
-        <p class="font-heading text-3xl font-bold text-cherry">{{ totalPublic }}</p>
-        <p class="ws-eyebrow mt-1 text-cherry font-bold">
-          <i class="fa-solid fa-globe text-[0.6875rem] mr-1"></i>Public
+      <div class="ws-paper-card p-4 text-center">
+        <p class="font-heading text-3xl font-black text-crimson">{{ totalPublic }}</p>
+        <p class="ws-eyebrow mt-1 !text-crimson">
+          <i class="fa-solid fa-globe mr-1 text-[0.65rem]"></i>Public
         </p>
       </div>
 
-      <div class="ws-ticket bg-paper p-4 text-center">
-        <p class="font-heading text-3xl font-bold text-licorice">{{ totalAktif }}</p>
-        <p class="ws-eyebrow mt-1 text-muted">Aktif Digunakan</p>
+      <div class="ws-paper-card p-4 text-center">
+        <p class="font-heading text-3xl font-black text-burgundy">{{ totalAktif }}</p>
+        <p class="ws-eyebrow mt-1">Aktif Digunakan</p>
       </div>
     </div>
 
     <!-- Filter & Search Controls -->
-    <div class="ws-paper-card flex flex-col gap-3 bg-paper p-4 sm:flex-row sm:items-center">
-      <!-- Search Input -->
+    <div class="ws-paper-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
       <div class="relative flex-1">
-        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-muted"></i>
         <input
           v-model="cari"
           type="search"
           placeholder="Cari nama dekorasi pribadi…"
-          class="ws-input pl-11"
+          class="ws-input pl-10"
         />
       </div>
 
-      <!-- Visibility Filter -->
-      <select v-model="filterVisibilitas" class="ws-input sm:w-48 text-xs font-bold">
+      <select v-model="filterVisibilitas" class="ws-input text-xs font-medium sm:w-48">
         <option value="">Semua Visibilitas</option>
-        <option value="private">🔒 Hanya Private</option>
-        <option value="public">🌐 Hanya Public</option>
+        <option value="private">Hanya Private</option>
+        <option value="public">Hanya Public</option>
       </select>
 
-      <!-- Category Filter -->
-      <select v-model="filterKategori" class="ws-input sm:w-52 text-xs font-bold">
+      <select v-model="filterKategori" class="ws-input text-xs font-medium sm:w-52">
         <option value="">Semua Kategori</option>
         <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
       </select>
@@ -291,12 +271,12 @@ onMounted(muat)
 
     <!-- Loading State -->
     <div v-if="sibuk && !daftar.length" class="ws-paper-card p-12 text-center text-muted">
-      <i class="fa-solid fa-circle-notch fa-spin text-3xl text-cherry"></i>
-      <p class="mt-3 font-semibold text-licorice">Memuat Katalog Saya…</p>
+      <i class="fa-solid fa-circle-notch fa-spin text-2xl text-crimson"></i>
+      <p class="mt-3 text-sm font-medium text-burgundy">Memuat Katalog Saya…</p>
     </div>
 
     <!-- Cards Grid -->
-    <div v-else-if="tampil.length" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div v-else-if="tampil.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <DecorationCard
         v-for="d in tampil"
         :key="d.id"
@@ -312,20 +292,20 @@ onMounted(muat)
     <!-- Empty State: Belum ada dekorasi sama sekali -->
     <div
       v-else-if="!daftar.length && !sibuk"
-      class="ws-paper-card bg-grid-paper p-12 text-center"
+      class="ws-paper-card p-12 text-center"
     >
-      <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-licorice bg-strawberry shadow-[3px_3px_0px_#7F1125]">
-        <i class="fa-solid fa-box-open text-2xl text-cherry"></i>
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-[3px] bg-champagne">
+        <i class="fa-solid fa-box-open text-lg text-crimson"></i>
       </div>
-      <h3 class="font-heading mt-4 text-2xl font-bold text-licorice sm:text-3xl">
-        Katalog Pribadimu Masih Kosong
+      <h3 class="font-heading mt-4 text-2xl font-bold text-burgundy">
+        Katalog Pribadi Masih Kosong
       </h3>
       <p class="mx-auto mt-2 max-w-md text-sm text-muted">
-        Tambahkan dekorasi pertama milik Wedding Organizer kamu. Kamu dapat menggunakannya langsung dalam rancangan venue pernikahanmu.
+        Tambahkan dekorasi pertama milik Wedding Organizer Anda untuk langsung digunakan dalam rancangan venue.
       </p>
       <button
         type="button"
-        class="ws-btn-cherry mt-6 px-6 py-3 text-xs font-bold uppercase tracking-wider"
+        class="ws-btn-cherry mt-6 px-6 py-2.5 text-xs uppercase tracking-[0.08em]"
         @click="bukaTambah"
       >
         <i class="fa-solid fa-plus mr-1.5"></i>Tambah Dekorasi Sekarang
@@ -335,14 +315,13 @@ onMounted(muat)
     <!-- Empty State: Filter/pencarian tidak cocok -->
     <div
       v-else
-      class="ws-paper-card bg-grid-paper p-10 text-center"
+      class="ws-paper-card p-10 text-center"
     >
-      <VintageOrnament variant="flower" warna="cherry" class="mx-auto h-10 w-10" />
-      <p class="font-heading mt-2 text-2xl font-bold text-licorice">Tidak ada dekorasi yang cocok</p>
+      <p class="font-heading text-2xl font-bold text-burgundy">Tidak ada dekorasi yang cocok</p>
       <p class="mt-1 text-sm text-muted">Coba ubah kata kunci pencarian atau sesuaikan pilihan filter.</p>
       <button
         type="button"
-        class="ws-btn-paper mt-4 px-4 py-2 text-xs font-bold"
+        class="ws-btn-paper mt-4 px-5 py-2 text-xs uppercase tracking-[0.08em]"
         @click="cari = ''; filterVisibilitas = ''; filterKategori = ''"
       >
         Reset Filter

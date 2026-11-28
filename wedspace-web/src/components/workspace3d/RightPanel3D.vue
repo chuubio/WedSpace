@@ -111,11 +111,11 @@ function onScaleChange(axis, val) {
 </script>
 
 <template>
-  <aside class="flex h-full flex-col overflow-hidden rounded-2xl border border-white/80 bg-[#F7F7F8]/95 shadow-[0_8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/80 backdrop-blur-md">
+  <aside class="flex h-full flex-col overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
     <!-- Header Panel Kanan (bergaya referensi: ikon + Properti + tombol tutup panah) -->
     <div class="flex items-center justify-between border-b border-slate-200/80 px-3.5 py-2.5">
       <div class="flex items-center gap-2 min-w-0">
-        <i class="fa-solid fa-sliders text-xs text-[#CF2C2F]"></i>
+        <i class="fa-solid fa-sliders text-xs text-[#7E131D]"></i>
         <span class="text-sm font-semibold text-slate-900">Properti</span>
         <span class="rounded-full bg-white px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-600 ring-1 ring-slate-200/80">
           {{ items.length + elements.length }}
@@ -123,7 +123,7 @@ function onScaleChange(axis, val) {
       </div>
       <button
         type="button"
-        class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-[#CF2C2F] transition"
+        class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-[#7E131D] transition"
         title="Tutup Panel Kanan"
         aria-label="Tutup Panel Kanan"
         @click="$emit('tutup')"
@@ -135,7 +135,7 @@ function onScaleChange(axis, val) {
     <!-- Konten Accordion Section Cards (seperti referensi) -->
     <div class="flex-1 overflow-y-auto p-2.5 space-y-2.5 text-xs">
       <!-- 1. DIMENSI VENUE -->
-      <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div class="overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <button
           type="button"
           class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50/70 transition"
@@ -182,7 +182,7 @@ function onScaleChange(axis, val) {
             <button
               type="submit"
               :disabled="updatingVenue"
-              class="w-full rounded-lg bg-[#CF2C2F] py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-[#B82225] transition disabled:opacity-60"
+              class="w-full rounded-lg bg-[#7E131D] py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-[#9A1825] transition disabled:opacity-60"
             >
               {{ updatingVenue ? 'Menyimpan…' : 'Terapkan Ukuran Venue' }}
             </button>
@@ -191,14 +191,14 @@ function onScaleChange(axis, val) {
       </div>
 
       <!-- 2. LAPISAN (DAFTAR OBJEK) -->
-      <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div class="overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <button
           type="button"
           class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50/70 transition"
           @click="openSections.layers = !openSections.layers"
         >
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#CF2C2F]">
+            <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#7E131D]">
               <i class="fa-solid fa-layer-group text-xs"></i>
             </span>
             <span class="truncate text-[0.6875rem] font-bold uppercase tracking-wider text-slate-700">Lapisan ({{ items.length + elements.length }})</span>
@@ -218,7 +218,7 @@ function onScaleChange(axis, val) {
             @click="$emit('select', { kind: 'element', id: w.id })"
           >
             <span class="truncate flex items-center gap-1.5">
-              <i class="fa-solid fa-trowel-bricks text-[0.6875rem] text-[#CF2C2F]"></i>
+              <i class="fa-solid fa-trowel-bricks text-[0.6875rem] text-[#7E131D]"></i>
               <span :class="{ 'line-through opacity-50': w.is_visible === false }">{{ w.name }}</span>
             </span>
             <div class="flex items-center gap-1">
@@ -226,7 +226,7 @@ function onScaleChange(axis, val) {
                 <i :class="['fa-solid', w.is_visible === false ? 'fa-eye-slash text-slate-400' : 'fa-eye text-slate-500']"></i>
               </button>
               <button type="button" class="p-0.5 text-[0.6875rem]" title="Kunci / Buka Kunci" @click.stop="$emit('toggle-lock', { kind: 'element', id: w.id })">
-                <i :class="['fa-solid', w.is_locked ? 'fa-lock text-[#CF2C2F]' : 'fa-lock-open text-slate-300']"></i>
+                <i :class="['fa-solid', w.is_locked ? 'fa-lock text-[#7E131D]' : 'fa-lock-open text-slate-300']"></i>
               </button>
             </div>
           </div>
@@ -243,7 +243,7 @@ function onScaleChange(axis, val) {
             @click="$emit('select', { kind: 'element', id: op.id })"
           >
             <span class="truncate flex items-center gap-1.5">
-              <i :class="['fa-solid text-[0.6875rem] text-[#CF2C2F]', op.element_type === 'door' ? 'fa-door-open' : 'fa-window-maximize']"></i>
+              <i :class="['fa-solid text-[0.6875rem] text-[#7E131D]', op.element_type === 'door' ? 'fa-door-open' : 'fa-window-maximize']"></i>
               <span>{{ op.name }}</span>
             </span>
             <button type="button" class="p-0.5 text-[0.6875rem]" @click.stop="$emit('toggle-visibility', { kind: 'element', id: op.id })">
@@ -283,7 +283,7 @@ function onScaleChange(axis, val) {
             @click="$emit('select', { kind: 'item', id: it.id })"
           >
             <span class="truncate flex items-center gap-1.5">
-              <i class="fa-solid fa-spa text-[0.6875rem] text-[#CF2C2F]"></i>
+              <i class="fa-solid fa-spa text-[0.6875rem] text-[#7E131D]"></i>
               <span :class="{ 'line-through opacity-50': it.transform_3d?.isVisible === false }">{{ it.Decoration?.nama_dekorasi || 'Dekorasi' }}</span>
             </span>
             <div class="flex items-center gap-1">
@@ -291,7 +291,7 @@ function onScaleChange(axis, val) {
                 <i :class="['fa-solid', it.transform_3d?.isVisible === false ? 'fa-eye-slash text-slate-400' : 'fa-eye text-slate-500']"></i>
               </button>
               <button type="button" class="p-0.5 text-[0.6875rem]" @click.stop="$emit('toggle-lock', { kind: 'item', id: it.id })">
-                <i :class="['fa-solid', it.transform_3d?.isLocked ? 'fa-lock text-[#CF2C2F]' : 'fa-lock-open text-slate-300']"></i>
+                <i :class="['fa-solid', it.transform_3d?.isLocked ? 'fa-lock text-[#7E131D]' : 'fa-lock-open text-slate-300']"></i>
               </button>
             </div>
           </div>
@@ -304,7 +304,7 @@ function onScaleChange(axis, val) {
     </div>
 
       <!-- 3. PROPERTI OBJEK -->
-      <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div class="overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <button
           type="button"
           class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50/70 transition"
@@ -324,7 +324,7 @@ function onScaleChange(axis, val) {
       <template v-if="selectedElement && selectedElement.element_type === 'wall'">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-slate-800">Properti Tembok</span>
-          <span class="rounded bg-red-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-[#CF2C2F]">
+          <span class="rounded bg-red-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-[#7E131D]">
             {{ Number(selectedElement.geometry_data?.length || 0).toFixed(2) }} m
           </span>
         </div>
@@ -334,7 +334,7 @@ function onScaleChange(axis, val) {
           <input
             type="text"
             :value="selectedElement.name"
-            class="mt-0.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold focus:border-[#CF2C2F] focus:bg-white focus:outline-none"
+            class="mt-0.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold focus:border-[#7E131D] focus:bg-white focus:outline-none"
             @change="$emit('update-element', { id: selectedElement.id, name: $event.target.value })"
           />
         </label>
@@ -359,7 +359,7 @@ function onScaleChange(axis, val) {
             max="8"
             step="0.1"
             :value="Number(selectedElement.geometry_data?.height || 3)"
-            class="w-full accent-[#CF2C2F]"
+            class="w-full accent-[#7E131D]"
             @input="updateWallGeo({ height: Number($event.target.value) })"
           />
         </div>
@@ -384,7 +384,7 @@ function onScaleChange(axis, val) {
             max="0.6"
             step="0.01"
             :value="Number(selectedElement.geometry_data?.thickness || 0.15)"
-            class="w-full accent-[#CF2C2F]"
+            class="w-full accent-[#7E131D]"
             @input="updateWallGeo({ thickness: Number($event.target.value) })"
           />
         </div>
@@ -407,7 +407,7 @@ function onScaleChange(axis, val) {
               :key="t.id"
               type="button"
               class="rounded-lg border py-1 text-[0.6875rem] font-medium transition"
-              :class="(selectedElement.material_data?.texturePreset || 'none') === t.id ? 'border-[#CF2C2F] bg-red-50 text-[#CF2C2F] font-semibold' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+              :class="(selectedElement.material_data?.texturePreset || 'none') === t.id ? 'border-[#7E131D] bg-red-50 text-[#7E131D] font-semibold' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
               @click="updateElementMat({ texturePreset: t.id })"
             >
               {{ t.label }}
@@ -416,14 +416,14 @@ function onScaleChange(axis, val) {
 
           <button
             type="button"
-            class="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#CF2C2F] transition"
+            class="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#7E131D] transition"
             @click="$emit('apply-all-walls', selectedElement)"
           >
             Terapkan ke Semua Tembok
           </button>
         </div>
 
-        <button type="button" class="w-full rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-semibold text-[#CF2C2F] hover:bg-red-100 transition" @click="$emit('delete-selected')">
+        <button type="button" class="w-full rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-semibold text-[#7E131D] hover:bg-red-100 transition" @click="$emit('delete-selected')">
           <i class="fa-solid fa-trash-can mr-1.5"></i>Hapus Ruas Tembok
         </button>
       </template>
@@ -472,7 +472,7 @@ function onScaleChange(axis, val) {
             max="0.85"
             step="0.02"
             :value="Number(selectedElement.geometry_data?.offsetRatio ?? 0.5)"
-            class="w-full accent-[#CF2C2F]"
+            class="w-full accent-[#7E131D]"
             @input="updateWallGeo({ offsetRatio: Number($event.target.value) })"
           />
         </label>
@@ -487,7 +487,7 @@ function onScaleChange(axis, val) {
           />
         </div>
 
-        <button type="button" class="w-full rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-semibold text-[#CF2C2F] hover:bg-red-100 transition" @click="$emit('delete-selected')">
+        <button type="button" class="w-full rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-semibold text-[#7E131D] hover:bg-red-100 transition" @click="$emit('delete-selected')">
           <i class="fa-solid fa-trash-can mr-1.5"></i>Hapus {{ selectedElement.element_type === 'door' ? 'Pintu' : 'Jendela' }}
         </button>
       </template>
@@ -516,7 +516,7 @@ function onScaleChange(axis, val) {
           <input type="color" :value="selectedElement.material_data?.color || '#E9D8C8'" class="h-7 w-10 cursor-pointer rounded border border-slate-200" @input="updateElementMat({ color: $event.target.value })" />
         </div>
 
-        <button type="button" class="w-full rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-semibold text-[#CF2C2F] hover:bg-red-100 transition" @click="$emit('delete-selected')">
+        <button type="button" class="w-full rounded-lg border border-red-200 bg-red-50 py-2 text-xs font-semibold text-[#7E131D] hover:bg-red-100 transition" @click="$emit('delete-selected')">
           <i class="fa-solid fa-trash-can mr-1.5"></i>Hapus Elemen
         </button>
       </template>
@@ -534,7 +534,7 @@ function onScaleChange(axis, val) {
             <div class="flex items-center gap-1">
               <button
                 type="button"
-                class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[0.6875rem] text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#CF2C2F] transition"
+                class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[0.6875rem] text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#7E131D] transition"
                 title="Putar ke Kiri (-90°)"
                 aria-label="Putar ke Kiri"
                 @click="$emit('update-item', { id: selectedItem.id, rotasi: (((Math.round(selectedItem.rotasi || 0) - 90) % 360) + 360) % 360 })"
@@ -544,7 +544,7 @@ function onScaleChange(axis, val) {
               <button
                 type="button"
                 class="flex h-6 w-6 items-center justify-center rounded-md border text-[0.6875rem] transition"
-                :class="selectedItem.transform_3d?.mirrorX ? 'border-[#CF2C2F] bg-red-50 text-[#CF2C2F]' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#CF2C2F]'"
+                :class="selectedItem.transform_3d?.mirrorX ? 'border-[#7E131D] bg-red-50 text-[#7E131D]' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#7E131D]'"
                 title="Cermin X"
                 aria-label="Cermin X"
                 @click="$emit('mirror-item', 'x')"
@@ -554,7 +554,7 @@ function onScaleChange(axis, val) {
               <button
                 type="button"
                 class="flex h-6 w-6 items-center justify-center rounded-md border text-[0.6875rem] transition"
-                :class="selectedItem.transform_3d?.mirrorZ ? 'border-[#CF2C2F] bg-red-50 text-[#CF2C2F]' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#CF2C2F]'"
+                :class="selectedItem.transform_3d?.mirrorZ ? 'border-[#7E131D] bg-red-50 text-[#7E131D]' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#7E131D]'"
                 title="Cermin Y"
                 aria-label="Cermin Y"
                 @click="$emit('mirror-item', 'z')"
@@ -594,7 +594,7 @@ function onScaleChange(axis, val) {
           <div class="flex items-center justify-between">
             <span class="text-[0.6875rem] font-semibold uppercase text-slate-400">Skala 3D</span>
             <label class="flex items-center gap-1 text-[0.6875rem] text-slate-600 cursor-pointer">
-              <input v-model="lockScale" type="checkbox" class="accent-[#CF2C2F]" />
+              <input v-model="lockScale" type="checkbox" class="accent-[#7E131D]" />
               <span>Kunci Rasio</span>
             </label>
           </div>
@@ -606,13 +606,13 @@ function onScaleChange(axis, val) {
         </div>
 
         <div class="grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-2.5">
-          <button type="button" class="rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#CF2C2F] transition" title="Tempel ke Lantai (S)" @click="$emit('snap-floor')">
+          <button type="button" class="rounded-lg border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-[#7E131D] transition" title="Tempel ke Lantai (S)" @click="$emit('snap-floor')">
             Tempel Lantai
           </button>
           <button type="button" class="rounded-lg border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" title="Duplikasi (Ctrl+D)" @click="$emit('duplicate-selected')">
-            <i class="fa-regular fa-copy mr-1 text-[#CF2C2F]"></i>Duplikasi
+            <i class="fa-regular fa-copy mr-1 text-[#7E131D]"></i>Duplikasi
           </button>
-          <button type="button" class="col-span-2 rounded-lg border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-[#CF2C2F] hover:bg-red-100 transition" title="Hapus (Delete)" @click="$emit('delete-selected')">
+          <button type="button" class="col-span-2 rounded-lg border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-[#7E131D] hover:bg-red-100 transition" title="Hapus (Delete)" @click="$emit('delete-selected')">
             <i class="fa-solid fa-trash-can mr-1"></i>Hapus
           </button>
         </div>
@@ -628,7 +628,7 @@ function onScaleChange(axis, val) {
       </div>
 
       <!-- 4. PINTASAN KEYBOARD -->
-      <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div class="overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <button
           type="button"
           class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50/70 transition"

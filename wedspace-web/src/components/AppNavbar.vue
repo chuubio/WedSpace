@@ -61,27 +61,26 @@ watch(
 </script>
 
 <template>
-  <header class="scallop-bottom-pink sticky top-0 z-50 border-b border-licorice/20 bg-strawberry text-licorice">
-    <!-- Topbar mode aplikasi: tombol buka sidebar hanya pada mobile, disembunyikan pada desktop -->
-    <nav v-if="mode === 'app'" class="flex items-center justify-between gap-3 px-4 py-3 md:px-10">
+  <header
+    class="sticky top-0 z-50 border-b border-ivory/12 bg-burgundy-deep/95 text-ivory backdrop-blur-md transition-colors"
+  >
+    <!-- Topbar mode aplikasi: deep maroon editorial, bentuk tegas -->
+    <nav v-if="mode === 'app'" class="flex items-center justify-between gap-3 px-4 py-2.5 md:px-7">
       <div class="flex items-center gap-3">
         <button
           type="button"
-          class="ws-btn-paper flex h-10 w-10 items-center justify-center md:hidden"
+          class="flex h-8 w-8 items-center justify-center rounded-[3px] border border-ivory/25 bg-burgundy text-ivory transition-colors hover:bg-burgundy-soft md:hidden"
           :aria-label="sidebarTerbuka ? 'Tutup navigasi' : 'Buka navigasi'"
           :aria-expanded="sidebarTerbuka ? 'true' : 'false'"
           aria-controls="app-sidebar"
           @click="$emit('toggle-sidebar')"
         >
-          <i :class="['fa-solid', sidebarTerbuka ? 'fa-xmark' : 'fa-bars']"></i>
+          <i :class="['fa-solid text-xs', sidebarTerbuka ? 'fa-xmark' : 'fa-bars']"></i>
         </button>
-        <RouterLink to="/dashboard" class="group flex items-center gap-2.5">
-          <span class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-licorice bg-marshmallow text-xs text-cherry shadow-[2px_2px_0px_#7F1125]">
-            <i class="fa-solid fa-heart"></i>
-          </span>
-          <span class="font-heading text-[28px] font-bold tracking-tight text-licorice">WedSpace</span>
-          <span class="hidden rounded-full border border-licorice bg-peach px-2.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-widest text-licorice shadow-[1.5px_1.5px_0px_#7F1125] sm:inline-block">
-            Atelier
+        <RouterLink to="/dashboard" class="group flex items-baseline gap-2.5">
+          <span class="font-heading text-2xl font-black tracking-tight text-ivory">WedSpace</span>
+          <span class="hidden text-[0.625rem] font-medium uppercase tracking-[0.2em] text-ivory/55 sm:inline-block">
+            {{ auth.adalahAdmin ? 'Admin' : 'Workspace' }}
           </span>
         </RouterLink>
       </div>
@@ -90,24 +89,24 @@ watch(
         <div class="relative">
           <button
             type="button"
-            class="ws-btn-paper relative flex h-10 w-10 items-center justify-center"
+            class="relative flex h-8 w-8 items-center justify-center rounded-[3px] bg-burgundy/70 text-ivory transition-colors hover:bg-burgundy-soft"
             aria-label="Notifikasi"
             :aria-expanded="notifTerbuka ? 'true' : 'false'"
             @click="notifTerbuka = !notifTerbuka"
           >
-            <i class="fa-regular fa-bell text-sm"></i>
-            <span class="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border border-licorice bg-cherry"></span>
+            <i class="fa-regular fa-bell text-xs"></i>
+            <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 bg-ivory"></span>
           </button>
           <div
             v-if="notifTerbuka"
-            class="ws-paper-card absolute right-0 z-50 mt-3 w-76 overflow-hidden bg-marshmallow"
+            class="ws-paper-card absolute right-0 z-50 mt-2.5 w-76 overflow-hidden"
           >
-            <div class="flex items-center justify-between border-b-2 border-licorice bg-strawberry px-4 py-2.5">
-              <p class="ws-eyebrow">Catatan &amp; Notifikasi</p>
-              <span class="rounded-full border border-licorice bg-peach px-2 py-0.5 text-[0.6875rem] font-bold uppercase">Baru</span>
+            <div class="flex items-center justify-between border-b border-burgundy/15 bg-champagne px-4 py-2.5">
+              <p class="ws-eyebrow !text-burgundy">Catatan &amp; Notifikasi</p>
+              <span class="rounded-[2px] bg-crimson px-2 py-0.5 text-[0.625rem] font-medium uppercase tracking-wider text-ivory">Baru</span>
             </div>
-            <div class="bg-grid-subtle px-4 py-3.5">
-              <p class="font-heading text-lg font-bold text-licorice">Selamat datang di WedSpace!</p>
+            <div class="px-4 py-3.5">
+              <p class="font-heading text-base font-bold text-burgundy">Selamat datang di WedSpace</p>
               <p v-if="auth.adalahAdmin" class="mt-1 text-xs leading-relaxed text-muted">
                 Kelola data dekorasi melalui menu Data Dekorasi.
               </p>
@@ -115,7 +114,7 @@ watch(
                 Buat proyek baru atau jelajahi katalog dekorasi untuk memulai.
               </p>
             </div>
-            <div class="border-t border-dashed border-licorice/40 bg-marshmallow px-4 py-2.5">
+            <div class="border-t border-burgundy/12 bg-champagne/50 px-4 py-2.5">
               <p class="text-xs italic text-muted">Belum ada notifikasi baru lainnya.</p>
             </div>
           </div>
@@ -123,60 +122,57 @@ watch(
 
         <button
           type="button"
-          class="ws-btn-paper flex items-center gap-2.5 py-1.5 pl-1.5 pr-3.5"
+          class="flex items-center gap-2.5 rounded-[3px] bg-burgundy/70 py-1 pl-1 pr-3 text-ivory transition-colors hover:bg-burgundy-soft"
           aria-label="Pengaturan akun"
           title="Pengaturan akun"
           @click="kePengaturanAkun"
         >
-          <span class="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-licorice bg-violet font-heading text-base font-bold text-licorice">
+          <span class="flex h-6 w-6 items-center justify-center overflow-hidden rounded-[2px] bg-ivory font-heading text-xs font-bold text-burgundy">
             <img v-if="avatarUrl" :src="avatarUrl" alt="Foto profil" class="h-full w-full object-cover" />
             <span v-else>{{ inisial }}</span>
           </span>
-          <span class="hidden max-w-32 truncate text-xs font-bold uppercase tracking-wider text-licorice sm:block">
+          <span class="hidden max-w-32 truncate text-xs font-medium tracking-wide text-ivory sm:block">
             {{ auth.user?.nama || 'Akun' }}
           </span>
-          <i class="fa-solid fa-chevron-down hidden text-[0.6875rem] text-licorice/70 sm:block"></i>
+          <i class="fa-solid fa-chevron-down hidden text-[0.6rem] text-ivory/60 sm:block"></i>
         </button>
       </div>
     </nav>
 
-    <!-- Navbar publik: satu daftar navigasi konsisten untuk desktop & mobile -->
-    <nav v-else class="mx-auto max-w-7xl px-4 py-3.5 md:px-12" aria-label="Navigasi utama">
+    <!-- Navbar publik: minimalis, elegan, compact ala Maison Rouge -->
+    <nav v-else class="mx-auto max-w-6xl px-6 py-3 md:px-10" aria-label="Navigasi utama">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <!-- Brand Identity WedSpace -->
-        <RouterLink to="/" class="group inline-flex items-center gap-2" @click="tutupMenuPublik">
-          <span class="font-heading text-3xl font-bold tracking-tight text-licorice md:text-4xl">
-            wedspace
-          </span>
-          <span class="rounded-full border border-licorice bg-marshmallow px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-widest text-cherry shadow-[1.5px_1.5px_0px_#7F1125]">
-            studio
+        <RouterLink to="/" class="group inline-flex items-baseline gap-2" @click="tutupMenuPublik">
+          <span class="font-heading text-xl font-black tracking-tight text-ivory md:text-2xl">
+            WedSpace
           </span>
         </RouterLink>
 
-        <!-- Tombol Hamburger (Hanya muncul di mobile, tersembunyi di desktop) -->
+        <!-- Tombol Hamburger (Hanya muncul di mobile) -->
         <button
           type="button"
-          class="ws-btn-paper flex h-10 w-10 items-center justify-center md:hidden"
+          class="flex h-9 w-9 items-center justify-center rounded-full border border-ivory/25 text-ivory transition-colors hover:bg-ivory/10 md:hidden"
           :aria-label="menuTerbuka ? 'Tutup menu navigasi' : 'Buka menu navigasi'"
           :aria-expanded="menuTerbuka ? 'true' : 'false'"
           aria-controls="nav-menu-publik"
           @click="menuTerbuka = !menuTerbuka"
         >
-          <i :class="['fa-solid text-base', menuTerbuka ? 'fa-xmark' : 'fa-bars']"></i>
+          <i :class="['fa-solid text-sm', menuTerbuka ? 'fa-xmark' : 'fa-bars']"></i>
         </button>
 
-        <!-- Daftar Navigasi Utama (Satu struktur untuk Desktop & Mobile) -->
+        <!-- Daftar Navigasi Utama (CAPSLOCK semua untuk navigasi navbar) -->
         <ul
           id="nav-menu-publik"
           :class="[
             menuTerbuka ? 'flex' : 'hidden md:flex',
-            'w-full flex-col gap-1.5 rounded-2xl border-2 border-licorice bg-marshmallow p-4 shadow-[4px_4px_0px_#7F1125] md:w-auto md:flex-row md:items-center md:gap-5 md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none',
+            'mt-3 w-full flex-col gap-1 border-t border-ivory/15 pt-3 md:mt-0 md:w-auto md:flex-row md:items-center md:gap-6 md:border-0 md:pt-0',
           ]"
         >
           <li v-for="m in menuPublik" :key="m.ke">
             <RouterLink
               :to="m.ke"
-              class="block rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-[0.14em] text-licorice transition-colors hover:bg-strawberry md:px-1.5 md:py-1 md:text-xs md:hover:bg-transparent md:hover:text-cherry"
+              class="block py-2 text-xs font-medium uppercase tracking-[0.12em] text-ivory/82 transition-colors hover:text-ivory md:py-1"
               @click="tutupMenuPublik"
             >
               {{ m.nama }}
@@ -184,10 +180,10 @@ watch(
           </li>
 
           <template v-if="!auth.sudahLogin">
-            <li class="border-t border-dashed border-licorice/30 pt-2 md:border-0 md:pt-0">
+            <li class="mt-2 border-t border-ivory/15 pt-3 md:mt-0 md:border-0 md:pt-0">
               <RouterLink
                 to="/login"
-                class="block rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-[0.14em] text-licorice hover:bg-strawberry md:px-2 md:py-1 md:text-xs md:hover:bg-transparent md:hover:text-cherry"
+                class="block py-2 text-xs font-medium uppercase tracking-[0.12em] text-ivory/88 transition-colors hover:text-ivory md:py-1"
                 @click="tutupMenuPublik"
               >
                 Login
@@ -196,7 +192,7 @@ watch(
             <li class="pt-1 md:pt-0">
               <RouterLink
                 to="/login"
-                class="ws-btn-cherry w-full px-4 py-2.5 text-center md:w-auto md:py-2"
+                class="mr-btn-ivory w-full !px-5 !py-2 text-center !text-xs uppercase tracking-[0.08em] md:w-auto"
                 @click="tutupMenuPublik"
               >
                 Mulai Merancang
@@ -204,10 +200,10 @@ watch(
             </li>
           </template>
           <template v-else>
-            <li class="border-t border-dashed border-licorice/30 pt-2 md:border-0 md:pt-0">
+            <li class="mt-2 border-t border-ivory/15 pt-3 md:mt-0 md:border-0 md:pt-0">
               <RouterLink
                 to="/dashboard"
-                class="ws-btn-paper w-full px-3.5 py-2 text-center text-xs uppercase tracking-wider md:w-auto"
+                class="mr-btn-ivory w-full !px-5 !py-2 text-center !text-xs uppercase tracking-[0.08em] md:w-auto"
                 @click="tutupMenuPublik"
               >
                 Workspace
@@ -216,7 +212,7 @@ watch(
             <li>
               <button
                 type="button"
-                class="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold uppercase tracking-[0.14em] text-licorice hover:bg-strawberry md:w-auto md:px-2 md:py-1 md:text-xs md:hover:bg-transparent md:hover:text-cherry"
+                class="block w-full py-2 text-left text-xs font-medium uppercase tracking-[0.12em] text-ivory/82 transition-colors hover:text-ivory md:w-auto md:py-1"
                 @click="modalLogout = true; tutupMenuPublik()"
               >
                 Logout

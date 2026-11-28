@@ -49,16 +49,16 @@ function ikonKategori(kategori) {
       :key="item.id"
       class="group flex items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-xs transition-colors cursor-pointer"
       :class="isSelected(item.id)
-        ? 'bg-red-50 text-[#7F1125] font-semibold'
+        ? 'bg-red-50 text-[#4A040A] font-semibold'
         : 'text-slate-700 hover:bg-slate-50'"
       @click="emit('select', { item, multi: $event.shiftKey })"
     >
       <div class="flex items-center gap-2 min-w-0 flex-1">
-        <i :class="['fa-solid text-[0.6875rem] flex-shrink-0 text-[#CF2C2F]', ikonKategori(item.Decoration?.kategori)]"></i>
+        <i :class="['fa-solid text-[0.6875rem] flex-shrink-0 text-[#7E131D]', ikonKategori(item.Decoration?.kategori)]"></i>
         <div class="min-w-0 flex-1">
           <p class="truncate text-xs leading-tight" :class="{ 'line-through opacity-50': isHidden(item.id) }">
             {{ item.Decoration?.nama_dekorasi || 'Dekorasi' }}
-            <span v-if="item.jumlah > 1" class="ml-1 font-semibold text-[#CF2C2F]">×{{ item.jumlah }}</span>
+            <span v-if="item.jumlah > 1" class="ml-1 font-semibold text-[#7E131D]">×{{ item.jumlah }}</span>
           </p>
         </div>
       </div>
@@ -95,7 +95,7 @@ function ikonKategori(kategori) {
         <button
           type="button"
           class="flex h-5 w-5 items-center justify-center rounded text-[0.6875rem] hover:bg-white/80"
-          :class="isLocked(item.id) ? 'text-[#CF2C2F]' : 'text-slate-300'"
+          :class="isLocked(item.id) ? 'text-[#7E131D]' : 'text-slate-300'"
           :title="isLocked(item.id) ? 'Buka kunci posisi' : 'Kunci posisi objek'"
           @click.stop="emit('toggle-lock', item.id)"
         >

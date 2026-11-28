@@ -16,7 +16,7 @@ watch(
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-marshmallow text-licorice">
+  <div class="flex min-h-screen flex-col bg-burgundy text-ivory">
     <AppNavbar
       mode="app"
       :sidebar-terbuka="sidebarTerbuka"
@@ -26,13 +26,13 @@ watch(
       <!-- Backdrop overlay untuk mobile agar sidebar dapat ditutup dengan mudah -->
       <div
         v-if="sidebarTerbuka"
-        class="fixed inset-0 z-30 bg-licorice/45 backdrop-blur-[1px] md:hidden"
+        class="fixed inset-0 z-30 bg-black/55 backdrop-blur-[1px] md:hidden"
         aria-hidden="true"
         @click="sidebarTerbuka = false"
       ></div>
 
       <AppSidebar :terbuka="sidebarTerbuka" @tutup="sidebarTerbuka = false" />
-      <main class="bg-grid-subtle min-w-0 flex-1 p-4 pt-7 md:px-10 md:py-10"><slot /></main>
+      <main class="min-w-0 flex-1 bg-burgundy p-4 pt-5 text-ivory md:px-8 md:py-7"><slot /></main>
     </div>
   </div>
 </template>

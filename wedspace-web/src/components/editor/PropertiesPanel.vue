@@ -136,11 +136,11 @@ function onInputJumlah(e) {
 </script>
 
 <template>
-  <aside class="flex h-full flex-col overflow-hidden rounded-2xl border border-white/80 bg-[#F7F7F8]/95 shadow-[0_8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/80 backdrop-blur-md">
+  <aside class="flex h-full flex-col overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
     <!-- Header Panel Kanan (identik dengan Workspace 3D) -->
     <div class="flex items-center justify-between border-b border-slate-200/80 px-3.5 py-2.5">
       <div class="flex items-center gap-2 min-w-0">
-        <i class="fa-solid fa-sliders text-xs text-[#CF2C2F]"></i>
+        <i class="fa-solid fa-sliders text-xs text-[#7E131D]"></i>
         <span class="text-sm font-semibold text-slate-900">Properti</span>
         <span class="rounded-full bg-white px-2 py-0.5 text-[0.6875rem] font-semibold text-slate-600 ring-1 ring-slate-200/80">
           {{ itemCount }}
@@ -148,7 +148,7 @@ function onInputJumlah(e) {
       </div>
       <button
         type="button"
-        class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-[#CF2C2F] transition"
+        class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-[#7E131D] transition"
         title="Tutup Panel Kanan"
         aria-label="Tutup Panel Kanan"
         @click="$emit('tutup')"
@@ -160,7 +160,7 @@ function onInputJumlah(e) {
     <!-- Accordion Section Cards (identik dengan Workspace 3D) -->
     <div class="flex-1 overflow-y-auto p-2.5 space-y-2.5 text-xs">
       <!-- 1. DIMENSI VENUE -->
-      <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div class="overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <button
           type="button"
           class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50/70 transition"
@@ -208,7 +208,7 @@ function onInputJumlah(e) {
             <button
               type="submit"
               :disabled="updatingVenue"
-              class="w-full rounded-lg bg-[#CF2C2F] py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-[#B82225] transition disabled:opacity-60"
+              class="w-full rounded-lg bg-[#7E131D] py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-[#9A1825] transition disabled:opacity-60"
             >
               {{ updatingVenue ? 'Menyimpan…' : 'Terapkan Ukuran Venue' }}
             </button>
@@ -217,14 +217,14 @@ function onInputJumlah(e) {
       </div>
 
       <!-- 2. LAPISAN (LAYERS) -->
-      <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div class="overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <button
           type="button"
           class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50/70 transition"
           @click="openSections.layers = !openSections.layers"
         >
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#CF2C2F]">
+            <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#7E131D]">
               <i class="fa-solid fa-layer-group text-xs"></i>
             </span>
             <span class="truncate text-[0.6875rem] font-bold uppercase tracking-wider text-slate-700">Lapisan ({{ itemCount }})</span>
@@ -247,7 +247,7 @@ function onInputJumlah(e) {
       </div>
 
       <!-- 3. PROPERTI OBJEK -->
-      <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div class="overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <button
           type="button"
           class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50/70 transition"
@@ -267,7 +267,7 @@ function onInputJumlah(e) {
         <div v-show="openSections.properties" class="border-t border-slate-100 p-3 space-y-3 text-xs">
           <!-- Multi Selection -->
           <template v-if="selectedCount > 1">
-            <div class="rounded-xl border border-red-200 bg-red-50 p-3 text-center">
+            <div class="rounded-[3px] bg-red-50 p-3 text-center">
               <p class="font-semibold text-[#7F1125]">{{ selectedCount }} Objek Dipilih</p>
               <p class="mt-1 text-[0.6875rem] text-slate-600">
                 Geser salah satu objek di kanvas untuk memindahkan bersamaan.
@@ -275,9 +275,9 @@ function onInputJumlah(e) {
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               <button type="button" class="rounded-lg border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" @click="$emit('duplikasi-item')">
-                <i class="fa-regular fa-copy mr-1 text-[#CF2C2F]"></i>Duplikasi
+                <i class="fa-regular fa-copy mr-1 text-[#7E131D]"></i>Duplikasi
               </button>
-              <button type="button" class="rounded-lg border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-[#CF2C2F] hover:bg-red-100 transition" @click="$emit('hapus-item')">
+              <button type="button" class="rounded-lg border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-[#7E131D] hover:bg-red-100 transition" @click="$emit('hapus-item')">
                 <i class="fa-solid fa-trash-can mr-1"></i>Hapus Semua
               </button>
             </div>
@@ -299,7 +299,7 @@ function onInputJumlah(e) {
                 <div class="flex items-center gap-1">
                   <button
                     type="button"
-                    class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[0.6875rem] text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#CF2C2F] transition"
+                    class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[0.6875rem] text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#7E131D] transition"
                     title="Putar ke Kiri (-90°)"
                     aria-label="Putar ke Kiri"
                     @click="putarCepat(-90)"
@@ -308,7 +308,7 @@ function onInputJumlah(e) {
                   </button>
                   <button
                     type="button"
-                    class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[0.6875rem] text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#CF2C2F] transition"
+                    class="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[0.6875rem] text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-[#7E131D] transition"
                     title="Putar ke Kanan (+90°)"
                     aria-label="Putar ke Kanan"
                     @click="putarCepat(90)"
@@ -318,7 +318,7 @@ function onInputJumlah(e) {
                 </div>
               </div>
 
-              <div v-if="melebihiVenue" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[0.6875rem] text-rose-700">
+              <div v-if="melebihiVenue" class="rounded-[3px] bg-rose-50 px-2.5 py-1.5 text-[0.6875rem] text-rose-700">
                 <i class="fa-solid fa-triangle-exclamation mr-1"></i>
                 Ukuran objek melebihi luas venue.
               </div>
@@ -384,9 +384,9 @@ function onInputJumlah(e) {
             <!-- Aksi: Duplikasi & Hapus -->
             <div class="grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-2.5">
               <button type="button" class="rounded-lg border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" title="Duplikasi (Ctrl+D)" @click="$emit('duplikasi-item', selectedItem)">
-                <i class="fa-regular fa-copy mr-1 text-[#CF2C2F]"></i>Duplikasi
+                <i class="fa-regular fa-copy mr-1 text-[#7E131D]"></i>Duplikasi
               </button>
-              <button type="button" class="rounded-lg border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-[#CF2C2F] hover:bg-red-100 transition" title="Hapus (Delete)" @click="$emit('hapus-item', selectedItem)">
+              <button type="button" class="rounded-lg border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-[#7E131D] hover:bg-red-100 transition" title="Hapus (Delete)" @click="$emit('hapus-item', selectedItem)">
                 <i class="fa-solid fa-trash-can mr-1"></i>Hapus
               </button>
             </div>
@@ -402,7 +402,7 @@ function onInputJumlah(e) {
       </div>
 
       <!-- 4. PENGATURAN KANVAS & PINTASAN -->
-      <div class="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div class="overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <button
           type="button"
           class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left hover:bg-slate-50/70 transition"
@@ -420,11 +420,11 @@ function onInputJumlah(e) {
         <div v-show="openSections.shortcuts" class="border-t border-slate-100 px-3 py-2.5 space-y-2.5 bg-slate-50/40 text-[0.6875rem]">
           <label class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 cursor-pointer">
             <span class="font-medium text-slate-700">Tampilkan Grid (1m / 50cm)</span>
-            <input type="checkbox" :checked="gridVisible" class="accent-[#CF2C2F]" @change="$emit('toggle-grid')" />
+            <input type="checkbox" :checked="gridVisible" class="accent-[#7E131D]" @change="$emit('toggle-grid')" />
           </label>
           <label class="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 cursor-pointer">
             <span class="font-medium text-slate-700">Snap to Grid (10 cm)</span>
-            <input type="checkbox" :checked="snapToGrid" class="accent-[#CF2C2F]" @change="$emit('toggle-snap')" />
+            <input type="checkbox" :checked="snapToGrid" class="accent-[#7E131D]" @change="$emit('toggle-snap')" />
           </label>
           <div class="space-y-1 pt-1 text-slate-500">
             <div class="flex justify-between"><span>Urungkan / Ulangi</span><span class="font-mono text-slate-700">Ctrl+Z / Ctrl+Y</span></div>

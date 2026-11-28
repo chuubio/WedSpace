@@ -4,7 +4,6 @@ import { useAuthStore } from '../stores/auth'
 import { useSubscriptionStore } from '../stores/subscription'
 import ProjectCard from '../components/ProjectCard.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
-import VintageOrnament from '../components/VintageOrnament.vue'
 
 const auth = useAuthStore()
 const sub = useSubscriptionStore()
@@ -27,7 +26,6 @@ const tampil = computed(() => {
   )
 })
 
-// Info batas paket (frontend hanya menampilkan; penegakan tetap di backend)
 const batasInfo = computed(() => {
   if (sub.adalahAdmin) return 'Admin: proyek tanpa batas paket.'
   if (sub.maksProyek === null) return `Paket ${sub.namaPaket}: proyek tanpa batas.`
@@ -77,88 +75,81 @@ onMounted(() => {
 
 <template>
   <section class="space-y-5">
-    <!-- Editorial Header Card -->
-    <div class="ws-paper-card bg-grid-paper overflow-hidden">
-      <div class="bg-stripes-pink flex items-center justify-between border-b-2 border-licorice px-6 py-2">
-        <span class="ws-eyebrow">ARSIP PERANCANGAN VENUE</span>
-        <span class="text-xs font-bold uppercase tracking-wider text-cherry">
-          {{ daftar.length }} Proyek Tersimpan
-        </span>
+    <!-- Header on Deep Maroon -->
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-ivory/15 pb-5">
+      <div>
+        <p class="mr-rule-label text-ivory/65">Arsip Perancangan Venue</p>
+        <h1 class="font-heading mt-3 text-3xl font-black tracking-tight text-ivory md:text-4xl">Proyek Saya</h1>
+        <p class="mt-1.5 text-sm text-ivory/75">
+          Kelola seluruh proyek venue pernikahan Anda ({{ daftar.length }} proyek tersimpan).
+        </p>
       </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-4 p-6">
-        <div>
-          <h1 class="font-heading text-4xl font-bold text-licorice md:text-5xl">Proyek Saya</h1>
-          <p class="mt-1 text-sm text-muted">Kelola seluruh proyek venue pernikahanmu.</p>
-        </div>
-        <RouterLink
-          v-if="!sub.proyekPenuh"
-          to="/proyek/baru"
-          class="ws-btn-cherry px-5 py-3"
-        >
-          <i class="fa-solid fa-plus mr-2"></i>Proyek Baru
-        </RouterLink>
-        <RouterLink
-          v-else
-          to="/langganan"
-          class="ws-btn-violet px-5 py-3"
-        >
-          <i class="fa-solid fa-crown mr-2 text-cherry"></i>Upgrade ke Premium
-        </RouterLink>
-      </div>
+      <RouterLink
+        v-if="!sub.proyekPenuh"
+        to="/proyek/baru"
+        class="ws-btn-cream px-5 py-2.5"
+      >
+        <i class="fa-solid fa-plus mr-2 text-xs"></i>Proyek Baru
+      </RouterLink>
+      <RouterLink
+        v-else
+        to="/langganan"
+        class="ws-btn-cream px-5 py-2.5"
+      >
+        <i class="fa-solid fa-crown mr-2 text-xs text-crimson"></i>Upgrade ke Premium
+      </RouterLink>
     </div>
 
     <div
       v-if="sub.ringkasan"
-      class="ws-ticket flex flex-wrap items-center justify-between gap-2 bg-paper px-5 py-3.5 text-sm"
+      class="ws-surface-maroon flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-sm"
     >
-      <span :class="['font-medium text-licorice', sub.proyekPenuh ? '!font-bold !text-cherry' : '']">
-        <i class="fa-solid fa-crown mr-2 text-cherry"></i>{{ batasInfo }}
+      <span :class="['font-medium text-ivory/90', sub.proyekPenuh ? '!font-bold !text-ivory' : '']">
+        <i class="fa-solid fa-crown mr-2 text-ivory/70"></i>{{ batasInfo }}
       </span>
       <RouterLink
         v-if="!sub.adalahAdmin && !sub.adalahPremium"
         to="/langganan"
-        class="text-xs font-bold uppercase tracking-wider text-cherry underline"
+        class="text-xs font-semibold uppercase tracking-[0.12em] text-ivory underline hover:text-ivory/80"
       >
         Lihat paket →
       </RouterLink>
     </div>
 
-    <p v-if="pesan" class="rounded-xl border-2 border-licorice bg-apple/45 px-4 py-3 text-sm font-semibold text-licorice">
+    <p v-if="pesan" class="rounded-[3px] bg-burgundy-deep px-4 py-3 text-sm font-medium text-ivory">
       <i class="fa-solid fa-check mr-1.5"></i>{{ pesan }}
     </p>
-    <p v-if="error" class="rounded-xl border-2 border-licorice bg-strawberry/75 px-4 py-3 text-sm font-semibold text-cherry">
+    <p v-if="error" class="rounded-[3px] bg-crimson/90 px-4 py-3 text-sm font-medium text-ivory">
       <i class="fa-solid fa-circle-exclamation mr-1.5"></i>{{ error }}
     </p>
 
     <!-- Search Bar -->
     <div class="relative">
-      <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+      <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-muted"></i>
       <input
         v-model="cari"
         type="search"
         placeholder="Cari proyek, venue, atau tema…"
-        class="ws-input !bg-paper pl-11"
+        class="ws-input pl-10"
       />
     </div>
 
     <p v-if="sibuk && !daftar.length" class="ws-paper-card p-8 text-center text-muted">Memuat proyek…</p>
 
-    <div v-else-if="tampil.length" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div v-else-if="tampil.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <ProjectCard v-for="p in tampil" :key="p.id" :proyek="p" @hapus="targetHapus = $event" />
     </div>
 
-    <!-- Empty State with Grid Paper & Wedding Ornaments -->
+    <!-- Clean Empty State -->
     <div
       v-else
-      class="ws-paper-card bg-grid-paper relative overflow-hidden p-12 text-center"
+      class="ws-paper-card p-12 text-center"
     >
-      <VintageOrnament variant="rings" class="mx-auto h-12 w-14" />
-      <p class="font-heading mt-3 text-3xl font-bold text-licorice">Belum ada proyek</p>
-      <p class="mt-1 text-sm text-muted">Buat proyek pertamamu untuk mulai merancang venue.</p>
+      <p class="font-heading text-2xl font-bold text-burgundy">Belum ada proyek</p>
+      <p class="mt-1.5 text-sm text-muted">Buat proyek pertamamu untuk mulai merancang venue.</p>
       <RouterLink
         to="/proyek/baru"
-        class="ws-btn-cherry mt-5 inline-flex px-6 py-3"
+        class="ws-btn-cherry mt-5 inline-flex px-6 py-2.5"
       >
         Buat Proyek
       </RouterLink>

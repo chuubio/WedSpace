@@ -1,31 +1,48 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
-import VintageOrnament from './VintageOrnament.vue'
 
 const slides = [
   {
-    src: '/picture/outdoor%20wedding%20venue.png',
-    alt: 'Outdoor wedding venue dengan dekorasi meja bundar, kursi tamu, lentera gantung, dan pelaminan bunga di taman',
-    title: 'Outdoor Wedding Venue',
-    position: 'object-[center_65%]',
+    src: '/images/venues/venue-crimson-garden.png',
+    alt: 'Resepsi pernikahan elegan di bawah kanopi pohon berlampu hangat dengan rangkaian mawar merah tua dan meja makan berbalut linen burgundy',
+    title: 'Crimson Garden Gala',
+    subtitle: 'Signature Burgundy Theme',
+    position: 'object-[center_60%]',
   },
   {
-    src: '/picture/indoor%20wedding.png',
-    alt: 'Indoor wedding venue dengan dekorasi elegan, pencahayaan hangat, dan pelaminan megah di ballroom',
-    title: 'Indoor Wedding',
-    position: 'object-[center_40%]',
+    src: '/images/venues/venue-crimson-ballroom.png',
+    alt: 'Grand ballroom pernikahan mewah dengan tirai beludru burgundy, lampu gantung kristal, dan centerpiece mawar merah tua',
+    title: 'Velvet Grand Ballroom',
+    subtitle: 'Burgundy Drapery & Chandeliers',
+    position: 'object-[center_45%]',
   },
   {
-    src: '/picture/outdoor%20wedding%20prambanan.png',
-    alt: 'Outdoor wedding venue dengan latar belakang Candi Prambanan yang megah dan dekorasi floral romantis',
-    title: 'Outdoor Wedding Prambanan',
-    position: 'object-center',
+    src: '/images/venues/venue-royal-pelaminan.png',
+    alt: 'Pelaminan pernikahan elegan dengan tirai plafon dramatis, ronce melati gantung, rangkaian bunga merah putih, dan lorong bercahaya',
+    title: 'Royal Nusantara Pelaminan',
+    subtitle: 'Drapery & Floral Stage',
+    position: 'object-[center_55%]',
   },
   {
-    src: '/picture/outdoor%20wedding%20rumah%20joglo.png',
-    alt: 'Outdoor wedding venue dengan arsitektur rumah Joglo tradisional bernuansa Jawa yang klasik dan hangat',
-    title: 'Outdoor Wedding Rumah Joglo',
-    position: 'object-center',
+    src: '/images/venues/venue-emerald-ballroom.png',
+    alt: 'Ballroom resepsi pernikahan dengan tirai beludru hijau zamrud, bunga gantung wisteria, lampu kristal, dan lorong putih menuju pelaminan',
+    title: 'Emerald Velvet Hall',
+    subtitle: 'Aisle & Lounge Composition',
+    position: 'object-[center_48%]',
+  },
+  {
+    src: '/images/venues/venue-crimson-oriental.png',
+    alt: 'Venue pernikahan tematik oriental dengan latar tirai merah tua, instalasi bulan bercahaya, lampion sutra, dan lorong bunga merah',
+    title: 'Crimson Oriental Pavilion',
+    subtitle: 'Thematic Stage & Lanterns',
+    position: 'object-[center_50%]',
+  },
+  {
+    src: '/images/venues/venue-botanical-hall.png',
+    alt: 'Aula resepsi pernikahan dengan tirai gading, untaian dedaunan hijau, lampu gantung kristal, dan tata meja bundar tamu',
+    title: 'Warm Botanical Hall',
+    subtitle: 'Round Table & Lighting Layout',
+    position: 'object-[center_55%]',
   },
 ]
 
@@ -46,7 +63,7 @@ const startAutoSlide = () => {
   }
   timer = setInterval(() => {
     nextSlide()
-  }, 4500)
+  }, 5000)
 }
 
 const stopAutoSlide = () => {
@@ -164,134 +181,137 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="bg-grid-paper relative overflow-hidden border-b-2 border-licorice">
-    <!-- Floating decorative wedding doodles (non-intrusive) -->
-    <VintageOrnament
-      variant="flower"
-      warna="cherry"
-      class="pointer-events-none absolute right-8 top-8 hidden h-10 w-10 rotate-12 xl:block"
-    />
-    <VintageOrnament
-      variant="sparkle"
-      warna="apple"
-      class="pointer-events-none absolute bottom-10 left-10 hidden h-8 w-8 -rotate-12 xl:block"
-    />
+  <section class="relative overflow-hidden bg-burgundy text-ivory">
+    <div class="grid w-full lg:min-h-[610px] lg:max-h-[710px] lg:grid-cols-12">
+      <!-- Left Editorial Column: Damask Burgundy Pattern Backdrop + Crisp Typography -->
+      <div class="relative flex flex-col justify-center overflow-hidden px-6 py-10 sm:px-10 md:px-14 lg:col-span-6 lg:py-12 xl:px-16">
+        <!-- Damask Burgundy Wallpaper (sebelah kiri halaman home bagian paling atas) -->
+        <div
+          class="pointer-events-none absolute inset-0 bg-cover bg-center"
+          style="background-image: url('/images/hero/hero-damask-backdrop.png');"
+          aria-hidden="true"
+        ></div>
+        <!-- Subtle vignette to keep damask visible while ensuring crisp ivory text legibility -->
+        <div
+          class="pointer-events-none absolute inset-0 bg-gradient-to-br from-burgundy-deep/65 via-burgundy/40 to-burgundy-deep/70"
+          aria-hidden="true"
+        ></div>
 
-    <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 md:px-12 md:py-16 lg:grid-cols-12 lg:gap-12 lg:py-20">
-      <!-- Left Editorial Column -->
-      <div class="text-center lg:col-span-6 lg:text-left">
-        <p class="ws-eyebrow mb-3 inline-block rounded-full border border-licorice bg-strawberry px-3.5 py-1 shadow-[2px_2px_0px_#7F1125]">
-          WORKSPACE UNTUK WEDDING ORGANIZER
-        </p>
+        <div class="mr-animate-in relative z-10 max-w-lg">
+          <p class="text-[0.7rem] font-medium uppercase tracking-[0.22em] text-ivory/80">
+            WedSpace &middot; Venue Planning Workspace
+          </p>
 
-        <h1 class="font-heading text-4xl font-bold leading-[1.02] text-licorice sm:text-5xl md:text-[62px]">
-          Rancang Venue Pernikahan Lebih Mudah dengan WedSpace
-        </h1>
+          <h1 class="font-heading mt-3 text-3xl font-black leading-[1.06] tracking-[-0.03em] text-ivory sm:text-4xl lg:text-[44px] xl:text-[48px]">
+            Rancang Venue Pernikahan dalam Satu Workspace
+          </h1>
 
-        <p class="mx-auto mt-5 max-w-lg text-base leading-relaxed text-muted lg:mx-0">
-          Rancang layout venue dalam 2D, visualisasikan hasilnya dalam 3D, dan dapatkan estimasi biaya dekorasi dalam satu workspace.
-        </p>
+          <p class="mt-3.5 max-w-md text-sm leading-relaxed text-ivory/85 sm:text-[0.95rem]">
+            Bantu Wedding Organizer menyusun tata letak 2D, memvisualisasikan dekorasi dalam ruang 3D, dan memperkirakan biaya secara terstruktur.
+          </p>
 
-
+          <div class="mt-6 flex flex-wrap items-center gap-3.5">
+            <RouterLink to="/login" class="mr-btn-ivory">
+              Mulai Merancang
+            </RouterLink>
+            <RouterLink to="/#cara-kerja" class="mr-btn-outline-ivory">
+              Lihat Cara Kerja
+            </RouterLink>
+          </div>
+        </div>
       </div>
 
-      <!-- Right Visual Column: Separated cleanly from heading & text -->
-      <div class="mx-auto flex w-full max-w-[580px] flex-col gap-4 lg:col-span-6 lg:mx-0 lg:ml-auto">
-
-        <!-- Paper-style Frame with Outdoor Wedding Venue Carousel -->
+      <!-- Right Visual Column: Balanced Editorial Photograph Carousel -->
+      <div
+        class="relative min-h-[340px] sm:min-h-[420px] lg:col-span-6 lg:min-h-[610px] lg:max-h-[710px]"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Inspirasi Venue Slideshow"
+        @mouseenter="onMouseEnter"
+        @mouseleave="onMouseLeave"
+        @focusin="onFocusIn"
+        @focusout="onFocusOut"
+      >
         <div
-          class="ws-paper-card relative overflow-visible bg-marshmallow p-4"
-          role="region"
-          aria-roledescription="carousel"
-          aria-label="Inspirasi Venue Slideshow"
-          @mouseenter="onMouseEnter"
-          @mouseleave="onMouseLeave"
-          @focusin="onFocusIn"
-          @focusout="onFocusOut"
+          class="relative h-full w-full overflow-hidden bg-burgundy-deep"
+          @touchstart.passive="handleTouchStart"
+          @touchend.passive="handleTouchEnd"
         >
-          <!-- Canopy Awning Header (Checkerboard + Strawberry Bar) -->
-          <div class="mb-3 overflow-hidden rounded-xl border-2 border-licorice">
-            <div class="checkerboard-canopy h-5 w-full border-b-2 border-licorice"></div>
-            <div class="flex flex-wrap items-center justify-between gap-2 bg-strawberry px-3.5 py-2">
-              <p class="text-xs font-bold tracking-wide text-licorice">
-                Inspirasi Venue · Garden &amp; Outdoor Reception
-              </p>
-              <span class="rounded-full border border-licorice bg-peach px-2.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wider text-licorice">
-                WedSpace Studio
-              </span>
+          <div
+            class="flex h-full w-full transition-transform duration-700 ease-out"
+            :style="{
+              transform: `translateX(-${currentIndex * 100}%)`,
+              transitionDuration: prefersReducedMotion ? '0ms' : '700ms',
+            }"
+          >
+            <div
+              v-for="(slide, index) in slides"
+              :key="slide.src"
+              :id="`venue-slide-${index}`"
+              role="group"
+              aria-roledescription="slide"
+              :aria-label="`Slide ${index + 1} dari ${slides.length}: ${slide.title}`"
+              :aria-hidden="currentIndex !== index"
+              class="relative h-full min-h-[340px] w-full flex-shrink-0 sm:min-h-[420px] lg:min-h-[610px] lg:max-h-[710px]"
+            >
+              <img
+                :src="slide.src"
+                :alt="slide.alt"
+                class="h-full w-full object-cover"
+                :class="slide.position"
+                loading="eager"
+              />
+              <!-- Subtle burgundy vignette for seamless editorial blend -->
+              <div
+                class="pointer-events-none absolute inset-0 bg-gradient-to-t from-burgundy-deep/85 via-burgundy-deep/15 to-burgundy-deep/20"
+                aria-hidden="true"
+              ></div>
             </div>
           </div>
 
-          <!-- Main Carousel Photo Area: 4-image auto slider with horizontal slide effect -->
-          <div
-            class="relative aspect-[4/3] w-full overflow-hidden rounded-xl border-2 border-licorice bg-paper"
-            @touchstart.passive="handleTouchStart"
-            @touchend.passive="handleTouchEnd"
-          >
-            <div
-              class="flex h-full w-full transition-transform duration-500 ease-out"
-              :style="{
-                transform: `translateX(-${currentIndex * 100}%)`,
-                transitionDuration: prefersReducedMotion ? '0ms' : '500ms',
-              }"
-            >
+          <!-- Minimal Editorial Caption & Slide Controls -->
+          <div class="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 px-6 pb-6 pt-12 sm:px-8 sm:pb-8">
+            <div>
+              <p class="text-[0.65rem] font-medium uppercase tracking-[0.2em] text-ivory/70">
+                0{{ currentIndex + 1 }} / 0{{ slides.length }} &mdash; {{ slides[currentIndex].subtitle }}
+              </p>
+              <p class="font-heading mt-1 text-2xl font-medium text-ivory">
+                {{ slides[currentIndex].title }}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-3">
               <div
-                v-for="(slide, index) in slides"
-                :key="slide.src"
-                :id="`venue-slide-${index}`"
-                role="group"
-                aria-roledescription="slide"
-                :aria-label="`Slide ${index + 1} dari ${slides.length}: ${slide.title}`"
-                :aria-hidden="currentIndex !== index"
-                class="h-full w-full flex-shrink-0"
+                class="flex items-center gap-1.5"
+                role="tablist"
+                aria-label="Pilih gambar inspirasi venue"
               >
-                <img
-                  :src="slide.src"
-                  :alt="slide.alt"
-                  class="h-full w-full object-cover"
-                  :class="slide.position"
-                  loading="eager"
-                />
+                <button
+                  v-for="(slide, index) in slides"
+                  :key="slide.src"
+                  type="button"
+                  role="tab"
+                  :id="`venue-indicator-${index}`"
+                  :aria-selected="currentIndex === index"
+                  :aria-controls="`venue-slide-${index}`"
+                  :aria-label="`Pilih slide ${index + 1}: ${slide.title}`"
+                  @click="goToSlide(index)"
+                  class="flex h-6 items-center justify-center px-0.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-ivory"
+                >
+                  <span
+                    class="block h-[2px] transition-all duration-300"
+                    :class="currentIndex === index ? 'w-7 bg-ivory' : 'w-3 bg-ivory/35 hover:bg-ivory/70'"
+                  ></span>
+                </button>
               </div>
             </div>
           </div>
-
-          <!-- 4 Indicator Dots (Instagram Style in Maroon / Licorice) -->
-          <div class="mt-3 flex items-center justify-center">
-            <div
-              class="flex items-center gap-1.5 sm:gap-2"
-              role="tablist"
-              aria-label="Pilih gambar inspirasi venue"
-            >
-              <button
-                v-for="(slide, index) in slides"
-                :key="slide.src"
-                type="button"
-                role="tab"
-                :id="`venue-indicator-${index}`"
-                :aria-selected="currentIndex === index"
-                :aria-controls="`venue-slide-${index}`"
-                :aria-label="`Pilih slide ${index + 1}: ${slide.title}`"
-                @click="goToSlide(index)"
-                class="group flex h-7 w-7 items-center justify-center rounded-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-licorice"
-              >
-                <span
-                  class="block rounded-full transition-all duration-300 ease-out"
-                  :class="[
-                    currentIndex === index
-                      ? 'h-2.5 w-2.5 bg-licorice ring-2 ring-licorice/30 ring-offset-1 scale-110 shadow-sm'
-                      : 'h-2 w-2 bg-licorice/35 group-hover:bg-licorice/65 group-hover:scale-105',
-                  ]"
-                ></span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Screen Reader Live Status -->
-          <span class="sr-only" aria-live="polite">
-            Slide {{ currentIndex + 1 }} dari {{ slides.length }}: {{ slides[currentIndex].title }}
-          </span>
         </div>
+
+        <!-- Screen Reader Live Status -->
+        <span class="sr-only" aria-live="polite">
+          Slide {{ currentIndex + 1 }} dari {{ slides.length }}: {{ slides[currentIndex].title }}
+        </span>
       </div>
     </div>
   </section>

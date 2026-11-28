@@ -1,23 +1,54 @@
 <script setup>
 import HeroSection from '../components/HeroSection.vue'
-import VintageOrnament from '../components/VintageOrnament.vue'
 
-const masalah = [
-  'Sulit membayangkan susunan dekorasi',
-  'Sulit melihat gambaran venue sebelum acara',
-  'Sulit memperkirakan biaya dekorasi',
+const pilar = [
+  'Workspace 2D',
+  'Workspace 3D',
+  'Katalog Dekorasi',
+  'Estimasi Biaya',
+  'Rekomendasi AI',
 ]
-const alur = ['Layout 2D', 'Visualisasi 3D', 'Estimasi Biaya']
-const fitur = [
-  { ikon: 'fa-folder-open', judul: 'Project Management', isi: 'Membuat dan mengelola proyek venue.', warna: 'bg-strawberry' },
-  { ikon: 'fa-images', judul: 'Decoration Catalog', isi: 'Melihat katalog dan detail dekorasi.', warna: 'bg-peach' },
-  { ikon: 'fa-table-cells', judul: '2D Venue Layout', isi: 'Menyusun dekorasi pada layout venue.', warna: 'bg-violet' },
-  { ikon: 'fa-cube', judul: '3D Visualization', isi: 'Melihat rancangan venue dalam visualisasi 3D.', warna: 'bg-strawberry' },
-  { ikon: 'fa-calculator', judul: 'Cost Estimation', isi: 'Melihat estimasi biaya berdasarkan dekorasi yang digunakan.', warna: 'bg-peach' },
-  { ikon: 'fa-wand-magic-sparkles', judul: 'Decoration Recommendation', isi: 'Membantu WO menemukan pilihan dekorasi yang sesuai dengan kebutuhan rancangan.', warna: 'bg-violet' },
+
+const fiturPendukung = [
+  {
+    kategori: 'Aset & Kurasi',
+    judul: 'Katalog Dekorasi',
+    isi: 'Kelola aset dekorasi pribadi di Katalog Saya dan eksplorasi aset dekorasi publik di Katalog Komunitas untuk langsung digunakan pada rancangan.',
+  },
+  {
+    kategori: 'Anggaran Proyek',
+    judul: 'Estimasi Biaya',
+    isi: 'Dapatkan perkiraan biaya dekorasi secara otomatis berdasarkan item dan harga yang tersimpan di rancangan, lengkap dengan pembandingan terhadap anggaran proyek.',
+  },
+  {
+    kategori: 'Asisten Rancangan',
+    judul: 'Rekomendasi AI',
+    isi: 'Temukan rekomendasi dekorasi yang selaras dengan kebutuhan proyek serta gunakan asisten AI langsung di dalam workspace saat menyusun ruangan.',
+  },
 ]
-const langkah = ['Buat Proyek', 'Pilih Dekorasi', 'Rancang Layout 2D', 'Lihat Visualisasi 3D', 'Cek Estimasi Biaya']
-const kartu = 'ws-paper-card ws-paper-card-hover'
+
+const tahapan = [
+  {
+    nomor: '01',
+    judul: 'Buat Proyek Venue',
+    isi: 'Buat proyek pernikahan baru dan tentukan informasi dasar, ukuran venue, serta target anggaran.',
+  },
+  {
+    nomor: '02',
+    judul: 'Rancang Venue',
+    isi: 'Susun tata letak pada Workspace 2D atau bangun elemen ruang seperti tembok, pintu, dan jendela di Workspace 3D.',
+  },
+  {
+    nomor: '03',
+    judul: 'Visualisasikan & Atur Dekorasi',
+    isi: 'Tambahkan aset dari katalog, atur komposisi dekorasi, dan tinjau hasil rancangan ruang secara menyeluruh.',
+  },
+  {
+    nomor: '04',
+    judul: 'Lihat Estimasi Biaya',
+    isi: 'Peroleh rincian estimasi biaya berdasarkan item dan harga yang tercatat dalam rancangan Anda.',
+  },
+]
 </script>
 
 <template>
@@ -25,235 +56,286 @@ const kartu = 'ws-paper-card ws-paper-card-hover'
   <HeroSection />
 
   <!-- =========================================================================
-       AREA TENTANG (#tentang):
-       2. Semua Kebutuhan Perancangan Venue dalam Satu Workspace
-       3. Tentang — Merancang Venue Tidak Harus Rumit
+       2. PENGENALAN WEDSPACE (#tentang) — Fluted Glass & Crimson Roses Backdrop
        ========================================================================= -->
-  <div id="tentang">
-    <!-- 2. SEMUA KEBUTUHAN PERANCANGAN VENUE DALAM SATU WORKSPACE -->
-    <section class="border-b-2 border-licorice bg-marshmallow">
-      <div class="mx-auto grid max-w-7xl lg:grid-cols-12">
-        <!-- Left Column on Cream -->
-        <div class="flex flex-col justify-center px-6 py-16 md:px-14 lg:col-span-6">
-          <p class="ws-eyebrow">TENTANG WEDSPACE</p>
+  <section id="tentang" class="relative overflow-hidden border-t border-ivory/10 bg-burgundy-deep text-ivory">
+    <!-- Full-Bleed Roses & Glass Grid Background (halaman tentang wedspace.png) -->
+    <img
+      src="/images/sections/about-roses-glass.png"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+      loading="lazy"
+    />
+    <!-- Balanced dark burgundy scrim for effortless text readability -->
+    <div
+      class="pointer-events-none absolute inset-0 bg-gradient-to-r from-burgundy-deep/70 via-burgundy-deep/55 to-burgundy-deep/75"
+      aria-hidden="true"
+    ></div>
 
-          <h2 class="font-heading mt-3 text-4xl font-bold leading-[1.04] text-licorice md:text-5xl">
-            Semua Kebutuhan Perancangan Venue dalam Satu Workspace
+    <div class="relative z-10 mx-auto max-w-6xl px-6 py-16 md:px-10 lg:py-20">
+      <div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-14">
+        <!-- Left Title Block (aligns over the fluted glass half) -->
+        <div class="lg:col-span-5">
+          <p class="mr-rule-label text-ivory/80">Tentang WedSpace</p>
+          <h2 class="font-heading mt-4 text-3xl font-black leading-[1.08] tracking-[-0.03em] text-ivory sm:text-4xl">
+            Perancangan Venue yang Terstruktur dan Visual
           </h2>
+          <div class="mt-7">
+            <RouterLink to="/#fitur" class="mr-btn-outline-ivory">
+              Pelajari Fitur
+            </RouterLink>
+          </div>
+        </div>
 
-          <p class="mt-4 max-w-lg text-sm leading-relaxed text-muted md:text-base">
-            WedSpace membantu Wedding Organizer merancang venue secara digital, dari layout sampai anggaran.
+        <!-- Right Editorial Statement & Description (aligns over the velvet roses half) -->
+        <div class="lg:col-span-6 lg:col-start-7 lg:pt-8">
+          <p class="font-heading text-lg font-medium italic leading-snug text-ivory sm:text-xl">
+            &ldquo;Setiap perayaan yang berkesan dimulai dari rancangan ruang yang terukur sebelum hari acara tiba.&rdquo;
           </p>
-
-          <!-- 3 Scalloped Stamp Badges for Alur -->
-          <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
-            <template v-for="(a, i) in alur" :key="a">
-              <VintageOrnament
-                variant="scallop-stamp"
-                :label="`0${i + 1}`"
-                :sublabel="a"
-                :warna="i === 0 ? 'peach' : i === 1 ? 'licorice' : 'strawberry'"
-              />
-              <span v-if="i < alur.length - 1" class="font-heading text-2xl font-bold text-cherry">→</span>
-            </template>
-          </div>
-        </div>
-
-        <!-- Right Column on Vertical Pink Stripes with Dinner Wedding Visual Card -->
-        <div class="bg-stripes-pink relative flex items-center justify-center border-t-2 border-licorice px-6 py-14 lg:col-span-6 lg:border-l-2 lg:border-t-0">
-          <div class="relative w-full max-w-md">
-            <!-- Oval Sticker at Top Center -->
-            <div class="mb-3 flex justify-center">
-              <VintageOrnament
-                variant="oval-sticker"
-                label="designed to delight!"
-                warna="peach"
-              />
-            </div>
-
-            <!-- Paper-like Scrapbook Frame with dinner wedding.jpeg -->
-            <div class="ws-paper-card relative bg-marshmallow p-4">
-              <div class="bg-stripes-cherry mb-3 h-5 w-full rounded-lg border-2 border-licorice"></div>
-
-              <div class="overflow-hidden rounded-xl border-2 border-licorice bg-paper">
-                <img
-                  src="/picture/dinner%20wedding.jpeg"
-                  alt="Suasana dinner wedding outdoor dengan penataan meja makan bundar, rangkaian bunga segar, dan kursi tamu"
-                  class="aspect-[4/3] w-full object-cover object-center"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. TENTANG — MERANCANG VENUE TIDAK HARUS RUMIT -->
-    <section class="border-b-2 border-licorice bg-cherry px-4 py-16 md:px-16">
-      <div class="mx-auto max-w-6xl">
-        <!-- Cream Notebook Paper Card with Spiral Punch Holes on Top -->
-        <div class="overflow-hidden rounded-b-2xl border-2 border-licorice bg-marshmallow shadow-[6px_6px_0px_#7F1125]">
-          <div class="notebook-punch-cherry"></div>
-
-          <div class="px-5 pb-10 pt-6 text-center md:px-12">
-            <p class="ws-eyebrow text-licorice/80">TANTANGAN PERENCANAAN VENUE</p>
-            <h2 class="font-heading mt-1 text-4xl font-bold text-licorice md:text-5xl">
-              Merancang Venue Tidak Harus Rumit
-            </h2>
-
-            <!-- Nectar-style Schedule/Column Grid for Masalah (tanpa lingkaran lavender) -->
-            <div class="mx-auto mt-8 grid max-w-5xl border-2 border-licorice bg-marshmallow md:grid-cols-4">
-              <!-- Column 0: Dark Licorice Header Block -->
-              <div class="flex flex-col items-center justify-center border-b-2 border-licorice bg-licorice p-6 text-marshmallow md:border-b-0 md:border-r-2">
-                <span class="text-[0.6875rem] font-bold uppercase tracking-widest text-strawberry">Tantangan</span>
-                <span class="font-heading mt-2 text-2xl font-bold italic underline decoration-strawberry underline-offset-4">
-                  Masalah Umum WO
-                </span>
-                <span class="mt-2 text-xs text-marshmallow/75">Sebelum memakai WedSpace</span>
-              </div>
-
-              <!-- 3 Masalah Columns -->
-              <div
-                v-for="(m, idx) in masalah"
-                :key="m"
-                :class="[
-                  'flex flex-col items-center justify-between p-6 text-center',
-                  idx < masalah.length - 1 ? 'border-b-2 border-licorice md:border-b-0 md:border-r-2' : '',
-                ]"
-              >
-                <div class="flex w-full items-center justify-between text-[0.6875rem] font-bold uppercase tracking-wider text-muted">
-                  <span>KASUS 0{{ idx + 1 }}</span>
-                  <span>(WO)</span>
-                </div>
-
-                <div class="my-4 flex h-12 w-12 items-center justify-center rounded-full border-2 border-licorice bg-strawberry font-heading text-2xl font-bold text-licorice shadow-[2px_2px_0px_#7F1125]">
-                  !
-                </div>
-
-                <b class="text-sm font-bold leading-snug text-licorice underline decoration-licorice/40 underline-offset-2">
-                  {{ m }}
-                </b>
-
-                <span class="mt-3 text-xs font-medium text-muted">Teratasi di WedSpace</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- =========================================================================
-       4. FITUR WEDSPACE (#fitur)
-       ========================================================================= -->
-  <section id="fitur" class="bg-grid-paper border-b-2 border-licorice px-4 py-16 md:px-16">
-    <div class="mx-auto max-w-6xl">
-      <div class="text-center">
-        <span class="ws-badge-sticker bg-strawberry text-licorice">
-          <i class="fa-solid fa-star text-cherry"></i> Perangkat Perencana
-        </span>
-        <h2 class="font-heading mt-3 text-4xl font-bold text-licorice md:text-5xl">Fitur Utama</h2>
-        <p class="mx-auto mt-2 max-w-xl text-sm text-muted">
-          Enam modul terintegrasi untuk merancang venue pernikahan dengan presisi dan gaya.
-        </p>
-      </div>
-
-      <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        <div
-          v-for="(f, idx) in fitur"
-          :key="f.judul"
-          :class="[kartu, 'relative overflow-hidden p-6']"
-        >
-          <div class="flex items-center justify-between">
-            <span
-              :class="[
-                'flex h-11 w-11 items-center justify-center rounded-xl border-2 border-licorice text-licorice shadow-[2px_2px_0px_#7F1125]',
-                f.warna,
-              ]"
-            >
-              <i :class="['fa-solid text-lg', f.ikon]"></i>
-            </span>
-          </div>
-
-          <b class="font-heading mt-4 block text-2xl font-bold text-licorice">{{ f.judul }}</b>
-          <p class="mt-1.5 text-sm leading-relaxed text-muted">{{ f.isi }}</p>
-
-          <div class="mt-4 border-t border-dashed border-licorice/30 pt-2.5 text-[0.6875rem] font-bold uppercase tracking-widest text-cherry">
-            WedSpace Standard • Included
-          </div>
+          <p class="mt-4 text-sm font-normal leading-[1.75] text-ivory/85 sm:text-[0.95rem]">
+            WedSpace adalah workspace digital bagi Wedding Organizer untuk menyatukan seluruh proses perancangan venue pernikahan. Mulai dari penyusunan denah 2D, visualisasi ruang 3D, pengelolaan katalog dekorasi, hingga perhitungan estimasi biaya—semuanya terhubung dalam satu alur kerja yang rapi.
+          </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SIGNATURE NECTAR CHECKERBOARD SECTION DIVIDER -->
-  <div class="checkerboard-divider border-b-2 border-licorice"></div>
+  <!-- Subtle Editorial Ribbon Divider -->
+  <div class="border-y border-ivory/12 bg-burgundy-deep py-3 text-ivory/75">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-1.5 px-6 md:justify-between md:px-10">
+      <span
+        v-for="item in pilar"
+        :key="item"
+        class="text-xs font-medium uppercase tracking-[0.14em]"
+      >
+        {{ item }}
+      </span>
+    </div>
+  </div>
 
   <!-- =========================================================================
-       5. CARA KERJA (#cara-kerja) & 6. FINAL CALL TO ACTION
+       3. FITUR UTAMA (#fitur) — Editorial Asymmetric Showcase on Warm Ivory
        ========================================================================= -->
-  <section id="cara-kerja" class="relative overflow-hidden bg-violet px-4 py-16 md:px-16">
-    <div class="mx-auto max-w-5xl">
-      <!-- Scalloped Top Edge -->
-      <div class="scallop-edge-top-cream"></div>
+  <section id="fitur" class="bg-ivory text-ink">
+    <div class="mx-auto max-w-6xl px-6 py-16 md:px-10 lg:py-20">
+      <!-- Section Heading -->
+      <div class="max-w-xl">
+        <p class="mr-rule-label text-muted">Fitur Utama</p>
+        <h2 class="font-heading mt-4 text-3xl font-black leading-[1.08] tracking-[-0.03em] text-burgundy sm:text-4xl">
+          Dirancang untuk Alur Kerja Wedding Organizer
+        </h2>
+      </div>
 
-      <!-- Main Cream Cloud / Scalloped Paper Card -->
-      <div class="relative bg-marshmallow px-6 py-12 text-center md:px-14">
-        <!-- Red Sticker Badge in Top Right Corner -->
-        <div class="mb-4 flex justify-center sm:absolute sm:-top-4 sm:right-8 sm:mb-0 sm:rotate-6">
-          <VintageOrnament variant="oval-sticker" label="5 langkah mudah!" warna="cherry" />
+      <!-- Feature 1: Workspace 2D (Photo Left, Editorial Copy Right) -->
+      <div class="mt-12 grid items-center gap-8 border-t border-burgundy/15 pt-10 lg:grid-cols-12 lg:gap-12">
+        <div class="lg:col-span-6">
+          <div class="overflow-hidden bg-champagne">
+            <img
+              src="/images/venues/venue-botanical-hall.png"
+              alt="Penataan meja bundar tamu, kursi Chiavari, tirai gading, dan pencahayaan hangat pada aula resepsi pernikahan"
+              class="aspect-[4/3] w-full object-cover object-[center_62%] transition-transform duration-700 hover:scale-[1.02]"
+              loading="lazy"
+            />
+          </div>
         </div>
-
-        <!-- Center Ticket Emblem -->
-        <div class="flex justify-center">
-          <VintageOrnament variant="ticket-stamp" label="WedSpace Atelier Club" />
-        </div>
-
-        <p class="mt-4 inline-block bg-strawberry px-3 py-0.5 text-[16px] font-bold uppercase tracking-[0.16em] text-licorice">
-          PANDUAN LANGKAH DEMI LANGKAH
-        </p>
-
-        <!-- 5 Langkah in Ticket/Stamp Cards -->
-        <ol class="mx-auto mt-9 grid max-w-4xl gap-5 sm:grid-cols-2 lg:grid-cols-5">
-          <li
-            v-for="(l, i) in langkah"
-            :key="l"
-            class="relative flex flex-col items-center rounded-2xl border-2 border-licorice bg-paper p-4 shadow-[3px_3px_0px_#7F1125]"
-          >
-            <div
-              :class="[
-                'mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-licorice font-heading text-2xl font-bold text-licorice shadow-[2px_2px_0px_#7F1125]',
-                i % 3 === 0 ? 'bg-strawberry' : i % 3 === 1 ? 'bg-peach' : 'bg-violet',
-              ]"
-            >
-              {{ i + 1 }}
-            </div>
-            <p class="mt-3 text-sm font-bold text-licorice">{{ l }}</p>
-            <span class="mt-1 text-[0.6875rem] uppercase tracking-wider text-muted">Tahap 0{{ i + 1 }}</span>
-          </li>
-        </ol>
-
-        <!-- Dashed Perforation Line inside Scalloped Card -->
-        <div class="my-10 border-t-2 border-dashed border-licorice/35"></div>
-
-        <!-- 6. FINAL CALL TO ACTION (Satu-satunya tombol "Mulai Merancang" di bagian akhir halaman) -->
-        <div class="mx-auto max-w-xl">
-          <h2 class="font-heading text-4xl font-bold text-licorice md:text-[44px]">
-            Siap Merancang Venue Impian?
-          </h2>
-          <p class="mt-2 text-sm text-muted">
-            Mulai buat proyek pernikahan pertamamu, susun dekorasi di kanvas 2D, dan presentasikan hasilnya kepada klien.
+        <div class="lg:col-span-5 lg:col-start-8">
+          <p class="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-muted">
+            Tata Letak &amp; Denah
           </p>
-          <div class="mt-6 flex justify-center">
-            <RouterLink to="/login" class="ws-btn-cherry px-8 py-3.5 text-sm">
-              Mulai Merancang
-            </RouterLink>
+          <h3 class="font-heading mt-2.5 text-2xl font-bold leading-tight text-burgundy sm:text-3xl">
+            Workspace 2D
+          </h3>
+          <p class="mt-3 text-sm font-normal leading-[1.75] text-muted sm:text-[0.95rem]">
+            Susun tata letak venue secara presisi di atas kanvas 2D. Atur ukuran ruangan, letakkan dan rotasi item dekorasi, kelola jumlah kebutuhan, serta manfaatkan grid, lapisan (layers), dan catatan langsung di dalam rancangan.
+          </p>
+        </div>
+      </div>
+
+      <!-- Feature 2: Workspace 3D (Editorial Copy Left, Photo Right) -->
+      <div class="mt-14 grid items-center gap-8 border-t border-burgundy/15 pt-10 lg:grid-cols-12 lg:gap-12">
+        <div class="order-2 lg:order-1 lg:col-span-5">
+          <p class="text-[0.7rem] font-medium uppercase tracking-[0.2em] text-muted">
+            Visualisasi Ruang
+          </p>
+          <h3 class="font-heading mt-2.5 text-2xl font-bold leading-tight text-burgundy sm:text-3xl">
+            Workspace 3D
+          </h3>
+          <p class="mt-3 text-sm font-normal leading-[1.75] text-muted sm:text-[0.95rem]">
+            Bangun dan visualisasikan venue dalam ruang tiga dimensi. Tambahkan elemen arsitektur seperti tembok, pintu, jendela, plafon, material lantai, serta pencahayaan, lalu tata dekorasi 3D agar klien dapat melihat gambaran ruang secara nyata.
+          </p>
+        </div>
+        <div class="order-1 lg:order-2 lg:col-span-6 lg:col-start-7">
+          <div class="overflow-hidden bg-champagne">
+            <img
+              src="/images/venues/venue-emerald-ballroom.png"
+              alt="Visualisasi ruang ballroom pernikahan dengan tirai beludru hijau zamrud, bunga gantung, lampu kristal, dan lorong pelaminan"
+              class="aspect-[4/3] w-full object-cover object-[center_48%] transition-transform duration-700 hover:scale-[1.02]"
+              loading="lazy"
+            />
           </div>
         </div>
       </div>
 
-      <!-- Scalloped Bottom Edge -->
-      <div class="scallop-edge-bottom-cream"></div>
+      <!-- Features 3, 4, 5: Clean Editorial 3-Column Index -->
+      <div class="mt-14 grid gap-8 border-t border-burgundy/15 pt-10 md:grid-cols-3 lg:gap-10">
+        <article
+          v-for="item in fiturPendukung"
+          :key="item.judul"
+          class="flex flex-col justify-between"
+        >
+          <div>
+            <p class="text-[0.68rem] font-medium uppercase tracking-[0.2em] text-muted">
+              {{ item.kategori }}
+            </p>
+            <h3 class="font-heading mt-2.5 text-xl font-bold text-burgundy sm:text-2xl">
+              {{ item.judul }}
+            </h3>
+            <p class="mt-2.5 text-sm font-normal leading-[1.7] text-muted">
+              {{ item.isi }}
+            </p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       4. CARA KERJA WEDSPACE (#cara-kerja) — 4-Step Editorial Sequence
+       ========================================================================= -->
+  <section id="cara-kerja" class="bg-burgundy text-ivory">
+    <div class="mx-auto max-w-6xl px-6 py-16 md:px-10 lg:py-20">
+      <div class="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+        <div class="max-w-lg">
+          <p class="mr-rule-label text-rose-mist">Cara Kerja</p>
+          <h2 class="font-heading mt-4 text-3xl font-black leading-[1.08] tracking-[-0.03em] text-ivory sm:text-4xl">
+            Empat Tahap Merancang Venue
+          </h2>
+        </div>
+        <p class="max-w-sm text-sm font-normal leading-relaxed text-rose-mist">
+          Alur perancangan yang ringkas agar tim Wedding Organizer dapat bergerak dari konsep awal hingga estimasi biaya tanpa hambatan.
+        </p>
+      </div>
+
+      <ol class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-7">
+        <li
+          v-for="step in tahapan"
+          :key="step.nomor"
+          class="border-t border-ivory/22 pt-5"
+        >
+          <span class="font-heading text-3xl font-light text-ivory/45">
+            {{ step.nomor }}
+          </span>
+          <h3 class="font-heading mt-3 text-lg font-bold leading-snug text-ivory sm:text-xl">
+            {{ step.judul }}
+          </h3>
+          <p class="mt-2.5 text-sm font-normal leading-[1.7] text-rose-mist">
+            {{ step.isi }}
+          </p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       5. VISUAL SHOWCASE — Maison Rouge Asymmetric 3-Panel Editorial Triptych
+       ========================================================================= -->
+  <section class="border-t border-ivory/10 bg-burgundy-deep text-ivory">
+    <div class="mx-auto max-w-6xl px-6 py-16 md:px-10 lg:py-20">
+      <div class="max-w-xl">
+        <p class="mr-rule-label text-rose-mist">Inspirasi Ruang</p>
+        <h2 class="font-heading mt-4 text-3xl font-black leading-[1.08] tracking-[-0.03em] text-ivory sm:text-4xl">
+          Ragam Konsep Venue yang Dapat Dirancang
+        </h2>
+      </div>
+
+      <!-- Asymmetric 12-Col Triptych (All from new foto inspirasi venue) -->
+      <div class="mt-10 grid gap-5 lg:grid-cols-12">
+        <!-- Wide Focal Frame -->
+        <figure class="group lg:col-span-6">
+          <div class="overflow-hidden bg-burgundy">
+            <img
+              src="/images/venues/venue-royal-pelaminan.png"
+              alt="Pelaminan pernikahan Royal Nusantara dengan tirai plafon dramatis, ronce melati gantung, dan rangkaian bunga merah putih"
+              class="aspect-[4/3] w-full object-cover object-[center_52%] transition-transform duration-700 group-hover:scale-[1.03] lg:h-[370px] lg:aspect-auto"
+              loading="lazy"
+            />
+          </div>
+          <figcaption class="mt-3 flex items-baseline justify-between gap-4 border-t border-ivory/15 pt-2.5">
+            <div>
+              <p class="text-[0.65rem] font-medium uppercase tracking-[0.18em] text-ivory/55">Royal Nusantara</p>
+              <p class="font-heading mt-0.5 text-lg font-bold text-ivory">Pelaminan &amp; Tata Cahaya</p>
+            </div>
+            <span class="text-xs font-normal text-rose-mist">Drapery &amp; Floral Stage</span>
+          </figcaption>
+        </figure>
+
+        <!-- Tall Frame 2 -->
+        <figure class="group lg:col-span-3">
+          <div class="overflow-hidden bg-burgundy">
+            <img
+              src="/images/venues/venue-crimson-oriental.png"
+              alt="Dekorasi pernikahan tematik Crimson Oriental dengan latar tirai merah tua, bulan bercahaya, dan lampion sutra"
+              class="aspect-[4/5] w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03] lg:h-[370px] lg:aspect-auto"
+              loading="lazy"
+            />
+          </div>
+          <figcaption class="mt-3 border-t border-ivory/15 pt-2.5">
+            <p class="text-[0.65rem] font-medium uppercase tracking-[0.18em] text-ivory/55">Thematic Pavilion</p>
+            <p class="font-heading mt-0.5 text-lg font-bold text-ivory">Crimson Oriental</p>
+          </figcaption>
+        </figure>
+
+        <!-- Tall Frame 3 -->
+        <figure class="group lg:col-span-3">
+          <div class="overflow-hidden bg-burgundy">
+            <img
+              src="/images/venues/venue-crimson-garden.png"
+              alt="Resepsi pernikahan bertema burgundy di bawah kanopi pohon berlampu hangat dan rangkaian mawar merah tua"
+              class="aspect-[4/5] w-full object-cover object-[center_62%] transition-transform duration-700 group-hover:scale-[1.03] lg:h-[370px] lg:aspect-auto"
+              loading="lazy"
+            />
+          </div>
+          <figcaption class="mt-3 border-t border-ivory/15 pt-2.5">
+            <p class="text-[0.65rem] font-medium uppercase tracking-[0.18em] text-ivory/55">Signature Burgundy</p>
+            <p class="font-heading mt-0.5 text-lg font-bold text-ivory">Crimson Garden Gala</p>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       6. FINAL CALL TO ACTION — Full-Bleed Editorial Banner (Maison Rouge Finale)
+       ========================================================================= -->
+  <section class="relative overflow-hidden bg-burgundy-deep py-20 md:py-28">
+    <!-- Full-Bleed Bunch of Rose Background Photograph (tanpa efek merah tambahan) -->
+    <img
+      src="/images/sections/cta-red-roses-bouquet.png"
+      alt=""
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+      loading="lazy"
+    />
+
+    <!-- Centered Transparent Frosted Glass CTA Card (ala Maison Rouge) -->
+    <div class="relative z-10 mx-auto max-w-xl px-6 text-center">
+      <div class="bg-black/20 px-7 py-10 backdrop-blur-md sm:px-12 sm:py-12">
+        <p class="text-[0.68rem] font-medium uppercase tracking-[0.22em] text-ivory/85">
+          WedSpace Workspace
+        </p>
+        <h2 class="font-heading mt-3 text-3xl font-black leading-[1.1] tracking-[-0.03em] text-ivory sm:text-4xl">
+          Mulai Rancang Venue Pernikahan Anda
+        </h2>
+        <p class="mx-auto mt-3 max-w-md text-sm font-normal leading-relaxed text-ivory/90">
+          Susun layout 2D, visualisasikan ruang dalam 3D, dan siapkan estimasi biaya dekorasi dalam satu platform.
+        </p>
+        <div class="mt-7">
+          <RouterLink to="/login" class="mr-btn-ivory">
+            Mulai Merancang
+          </RouterLink>
+        </div>
+      </div>
     </div>
   </section>
 </template>

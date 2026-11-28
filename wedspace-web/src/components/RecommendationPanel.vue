@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
-import VintageOrnament from './VintageOrnament.vue'
 
 const props = defineProps({
   projectId: { type: [Number, String], required: true },
@@ -61,44 +60,42 @@ onMounted(muatKuota)
 </script>
 
 <template>
-  <section class="ws-paper-card relative mt-10 overflow-hidden bg-marshmallow">
-    <!-- Top Striped Scrapbook Header -->
-    <div class="bg-stripes-violet flex flex-wrap items-center justify-between gap-3 border-b-2 border-licorice px-6 py-4">
+  <section class="ws-paper-card mt-8 overflow-hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-burgundy/15 bg-burgundy-deep px-6 py-4 text-ivory">
       <div class="flex items-center gap-3">
-        <span class="flex h-11 w-11 items-center justify-center rounded-full border-2 border-licorice bg-violet text-licorice shadow-[2px_2px_0px_#7F1125]">
-          <i class="fa-solid fa-wand-magic-sparkles text-cherry"></i>
+        <span class="flex h-9 w-9 items-center justify-center rounded-[2px] bg-crimson text-ivory">
+          <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
         </span>
         <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="font-heading text-3xl font-bold text-licorice">Rekomendasi AI</h2>
-            <span class="ws-badge-sticker bg-peach text-licorice">AI Curator</span>
-          </div>
-          <p class="text-xs font-medium text-muted">Rekomendasi dekorasi dari AI berdasarkan informasi proyek.</p>
+          <h2 class="font-heading text-xl font-bold text-ivory">Rekomendasi AI</h2>
+          <p class="text-xs text-ivory/70">Rekomendasi dekorasi dari AI berdasarkan informasi proyek.</p>
         </div>
       </div>
 
-      <VintageOrnament variant="oval-sticker" label="smart styling!" warna="strawberry" class="hidden -rotate-3 sm:inline-flex" />
+      <span class="rounded-[2px] bg-burgundy px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.14em] text-ivory/85">
+        AI Curator
+      </span>
     </div>
 
     <div class="p-6">
       <div v-if="sedangMemuatKuota" class="text-sm font-medium text-muted">
-        <i class="fa-solid fa-spinner fa-spin mr-2 text-cherry"></i>Memuat kuota rekomendasi…
+        <i class="fa-solid fa-spinner fa-spin mr-2 text-crimson"></i>Memuat kuota rekomendasi…
       </div>
 
       <template v-else>
-        <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-licorice bg-paper p-4 shadow-[3px_3px_0px_#7F1125]">
-          <div class="flex items-center gap-3">
-            <span class="rounded-xl border border-licorice bg-strawberry px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-licorice">
-              <i class="fa-solid fa-ticket mr-1.5 text-cherry"></i>Kuota Mingguan
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-[3px] bg-champagne/60 p-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="rounded-[2px] bg-burgundy px-2.5 py-1 text-[0.68rem] font-medium uppercase tracking-[0.12em] text-ivory">
+              Kuota Mingguan
             </span>
             <p class="text-sm text-muted">
               Sisa minggu ini:
-              <span class="font-heading ml-1 text-2xl font-bold text-licorice">{{ sisaKuota }} / {{ batasKuota }}</span>
+              <span class="font-heading ml-1 text-xl font-black text-burgundy">{{ sisaKuota }} / {{ batasKuota }}</span>
             </p>
           </div>
 
           <button
-            class="ws-btn-cherry px-6 py-3 disabled:opacity-60"
+            class="ws-btn-cherry px-5 py-2.5 disabled:opacity-60"
             :disabled="sedangMembuat || kuotaHabis"
             @click="dapatkanRekomendasi"
           >
@@ -109,46 +106,46 @@ onMounted(muatKuota)
 
         <p
           v-if="kuotaHabis"
-          class="mt-4 rounded-xl border-2 border-licorice bg-peach/45 px-4 py-3 text-sm font-medium text-licorice"
+          class="mt-4 rounded-[3px] bg-champagne px-4 py-3 text-sm text-burgundy"
         >
-          <i class="fa-solid fa-crown mr-1.5 text-cherry"></i>
+          <i class="fa-solid fa-crown mr-1.5 text-crimson"></i>
           Kuota rekomendasi AI untuk proyek ini sudah habis minggu ini.
-          <RouterLink to="/langganan" class="font-bold text-cherry underline">Upgrade ke Premium</RouterLink>
+          <RouterLink to="/langganan" class="font-bold text-crimson underline">Upgrade ke Premium</RouterLink>
           untuk mendapatkan kuota rekomendasi yang lebih besar.
         </p>
 
         <p
           v-if="error"
-          class="mt-4 rounded-xl border-2 border-licorice bg-strawberry/75 px-4 py-3 text-sm font-semibold text-cherry"
+          class="mt-4 rounded-[3px] bg-crimson/10 px-4 py-3 text-sm font-medium text-crimson"
         >
           <i class="fa-solid fa-circle-exclamation mr-1.5"></i>{{ error }}
         </p>
 
         <div
           v-if="sedangMembuat"
-          class="bg-grid-subtle mt-6 rounded-2xl border-2 border-dashed border-licorice/40 p-8 text-center text-sm font-semibold text-licorice"
+          class="mt-5 rounded-[3px] bg-champagne/40 p-7 text-center text-sm font-medium text-burgundy"
         >
-          <i class="fa-solid fa-spinner fa-spin mr-2 text-cherry"></i>Menggunakan AI untuk membuat rekomendasi…
+          <i class="fa-solid fa-spinner fa-spin mr-2 text-crimson"></i>Menggunakan AI untuk membuat rekomendasi…
         </div>
 
-        <ul v-else-if="rekomendasi.length" class="mt-6 grid gap-4 sm:grid-cols-2">
+        <ul v-else-if="rekomendasi.length" class="mt-5 grid gap-4 sm:grid-cols-2">
           <li
             v-for="r in rekomendasi"
             :key="r.decoration_id"
-            class="ws-paper-card relative flex flex-col justify-between bg-paper p-5"
+            class="flex flex-col justify-between rounded-[3px] bg-champagne/40 p-4"
           >
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="ws-badge-sticker bg-strawberry text-licorice">{{ r.kategori }}</span>
+                <span class="rounded-[2px] bg-burgundy px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.12em] text-ivory">{{ r.kategori }}</span>
                 <span class="ws-price-pill">Rp{{ Number(r.harga || 0).toLocaleString('id-ID') }}</span>
               </div>
-              <h3 class="font-heading mt-3 text-2xl font-bold text-licorice">{{ r.nama_dekorasi }}</h3>
+              <h3 class="font-heading mt-3 text-lg font-bold text-burgundy">{{ r.nama_dekorasi }}</h3>
               <p class="mt-1.5 text-sm leading-relaxed text-muted">{{ r.alasan }}</p>
             </div>
 
-            <div class="mt-4 flex items-center justify-between border-t border-dashed border-licorice/35 pt-3 text-xs font-bold uppercase tracking-wider text-licorice">
+            <div class="mt-4 flex items-center justify-between border-t border-burgundy/12 pt-3 text-xs font-semibold uppercase tracking-[0.1em] text-burgundy">
               <span>Jumlah disarankan</span>
-              <span class="rounded-lg border border-licorice bg-violet px-2.5 py-1 text-licorice">
+              <span class="rounded-[2px] bg-ivory px-2.5 py-0.5 text-burgundy">
                 {{ r.jumlah_disarankan ?? '-' }} unit
               </span>
             </div>
@@ -157,16 +154,16 @@ onMounted(muatKuota)
 
         <div
           v-else
-          class="bg-grid-subtle mt-6 rounded-2xl border-2 border-dashed border-licorice/35 p-6 text-center text-sm text-muted"
+          class="mt-5 rounded-[3px] bg-champagne/35 p-6 text-center text-sm text-muted"
         >
           Belum ada rekomendasi. Klik tombol untuk mendapatkan rekomendasi dari AI.
         </div>
 
         <div
           v-if="ringkasan"
-          class="mt-5 rounded-2xl border-2 border-licorice bg-strawberry/45 px-5 py-4 text-sm leading-relaxed text-licorice shadow-[3px_3px_0px_#7F1125]"
+          class="mt-5 rounded-[3px] bg-champagne/70 px-5 py-4 text-sm leading-relaxed text-ink"
         >
-          <span class="ws-eyebrow mr-2 text-cherry">Ringkasan Kurator AI:</span>
+          <span class="ws-eyebrow mr-2 !text-crimson">Ringkasan Kurator AI:</span>
           <span>{{ ringkasan }}</span>
         </div>
       </template>

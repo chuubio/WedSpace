@@ -1431,11 +1431,11 @@ onUnmounted(() => {
   >
     <!-- Error Loading -->
     <div v-if="error" class="flex h-full w-full items-center justify-center p-6 text-center">
-      <div class="max-w-md rounded-2xl border border-slate-200/80 bg-white/95 p-8 shadow-[0_8px_28px_rgba(15,23,42,0.09)] backdrop-blur-md">
-        <i class="fa-solid fa-circle-exclamation text-3xl text-[#CF2C2F]"></i>
-        <h2 class="mt-3 text-lg font-bold text-slate-900">Gagal Memuat Workspace 3D</h2>
-        <p class="mt-1 text-xs text-slate-500">{{ error }}</p>
-        <button type="button" class="mt-5 rounded-xl bg-[#CF2C2F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B82225] transition" @click="muatScene3D">Coba Lagi</button>
+      <div class="max-w-md rounded-[4px] bg-ivory/95 p-8 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
+        <i class="fa-solid fa-circle-exclamation text-3xl text-[#7E131D]"></i>
+        <h2 class="font-heading mt-3 text-lg font-bold text-burgundy">Gagal Memuat Workspace 3D</h2>
+        <p class="mt-1 text-xs text-muted">{{ error }}</p>
+        <button type="button" class="ws-btn-cherry mt-5 px-4 py-2 text-xs" @click="muatScene3D">Coba Lagi</button>
       </div>
     </div>
 
@@ -1451,10 +1451,10 @@ onUnmounted(() => {
       <div
         v-if="memuat"
         class="absolute inset-0 z-40 flex flex-col items-center justify-center backdrop-blur-xs"
-        :class="isDarkMode ? 'bg-[#23242E]/90' : 'bg-white/85'"
+        :class="isDarkMode ? 'bg-[#23242E]/90' : 'bg-ivory/85'"
       >
-        <i class="fa-solid fa-circle-notch fa-spin text-3xl text-[#CF2C2F]"></i>
-        <p class="mt-3 text-sm font-semibold" :class="isDarkMode ? 'text-slate-100' : 'text-slate-800'">Menyiapkan Workspace 3D…</p>
+        <i class="fa-solid fa-circle-notch fa-spin text-3xl text-[#7E131D]"></i>
+        <p class="mt-3 text-sm font-semibold" :class="isDarkMode ? 'text-ivory' : 'text-burgundy'">Menyiapkan Workspace 3D…</p>
       </div>
     </main>
 
@@ -1491,44 +1491,44 @@ onUnmounted(() => {
       <!-- Floating Status Banners -->
       <div
         v-if="pesanSukses"
-        class="pointer-events-auto flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 px-4 py-1.5 text-xs font-medium text-emerald-700 shadow-[0_6px_20px_rgba(15,23,42,0.08)] backdrop-blur-md"
+        class="pointer-events-auto flex items-center gap-2 rounded-[3px] bg-burgundy-deep px-4 py-1.5 text-xs font-medium text-ivory shadow-[0_6px_18px_rgba(44,2,6,0.22)]"
       >
-        <i class="fa-solid fa-circle-check"></i><span>{{ pesanSukses }}</span>
+        <i class="fa-solid fa-circle-check text-ivory/80"></i><span>{{ pesanSukses }}</span>
       </div>
       <div
         v-if="errorSimpan"
-        class="pointer-events-auto flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50/95 px-4 py-1.5 text-xs font-medium text-rose-700 shadow-[0_6px_20px_rgba(15,23,42,0.08)] backdrop-blur-md"
+        class="pointer-events-auto flex items-center gap-2 rounded-[3px] bg-crimson px-4 py-1.5 text-xs font-medium text-ivory shadow-[0_6px_18px_rgba(44,2,6,0.22)]"
       >
         <i class="fa-solid fa-circle-exclamation"></i><span>{{ errorSimpan }}</span>
-        <button type="button" class="ml-1 rounded-full border border-rose-300 bg-white px-2 py-0.5 text-[0.6875rem] hover:bg-rose-50 transition" @click="errorSimpan = ''">Tutup</button>
+        <button type="button" class="ml-1 rounded-[2px] bg-burgundy-deep/60 px-2 py-0.5 text-[0.6875rem] hover:bg-burgundy-deep transition" @click="errorSimpan = ''">Tutup</button>
       </div>
 
       <!-- Active Wall Drawing HUD -->
       <div
         v-if="!error && activeTool === 'wall'"
-        class="pointer-events-none flex items-center gap-2 rounded-full border border-red-200 bg-white/95 px-4 py-1.5 text-xs font-semibold text-[#7F1125] shadow-[0_6px_20px_rgba(15,23,42,0.08)] backdrop-blur-md"
+        class="pointer-events-none flex items-center gap-2 rounded-[3px] bg-ivory/95 px-4 py-1.5 text-xs font-semibold text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
-        <i class="fa-solid fa-pen-ruler text-[#CF2C2F]"></i>
+        <i class="fa-solid fa-pen-ruler text-[#7E131D]"></i>
         <span v-if="wallChainPoints.length === 0">Klik titik awal pada lantai untuk mulai menggambar tembok</span>
-        <span v-else>Panjang ruas: <strong class="font-mono">{{ wallDraftLengthM }} m</strong> • Klik lanjut • Enter / Klik Ganda selesai</span>
+        <span v-else>Panjang ruas: <strong class="font-mono">{{ wallDraftLengthM }} m</strong> · Klik lanjut · Enter / Klik Ganda selesai</span>
       </div>
 
       <!-- Active Door / Window HUD -->
       <div
         v-else-if="!error && (activeTool === 'door' || activeTool === 'window')"
-        class="pointer-events-none flex items-center gap-2 rounded-full border border-red-200 bg-white/95 px-4 py-1.5 text-xs font-semibold text-[#7F1125] shadow-[0_6px_20px_rgba(15,23,42,0.08)] backdrop-blur-md"
+        class="pointer-events-none flex items-center gap-2 rounded-[3px] bg-ivory/95 px-4 py-1.5 text-xs font-semibold text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
-        <i :class="['fa-solid text-[#CF2C2F]', activeTool === 'door' ? 'fa-door-open' : 'fa-window-maximize']"></i>
+        <i :class="['fa-solid text-[#7E131D]', activeTool === 'door' ? 'fa-door-open' : 'fa-window-maximize']"></i>
         <span>Klik pada salah satu tembok 3D untuk memasang {{ activeTool === 'door' ? 'pintu' : 'jendela' }}</span>
       </div>
     </div>
 
-    <!-- Floating Toggle Button: Buka Panel Kiri (ikon panah saja, tanpa teks "Panel") -->
+    <!-- Floating Toggle Button: Buka Panel Kiri -->
     <button
       v-if="!error"
       v-show="!leftPanelOpen"
       type="button"
-      class="absolute left-3.5 top-[4.625rem] z-20 flex h-10 w-10 items-center justify-center rounded-2xl border border-white/80 bg-[#F7F7F8]/95 text-slate-600 shadow-[0_6px_20px_rgba(15,23,42,0.09)] ring-1 ring-slate-200/80 backdrop-blur-md hover:bg-white hover:text-[#CF2C2F] active:scale-95 transition"
+      class="absolute left-3.5 top-[4.625rem] z-20 flex h-10 w-10 items-center justify-center rounded-[4px] bg-ivory/95 text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md hover:bg-ivory hover:text-[#7E131D] transition"
       title="Buka Panel Kiri (Struktur, Aset & Tampilan)"
       aria-label="Buka Panel Kiri"
       @click="toggleLeftPanel"
@@ -1536,7 +1536,7 @@ onUnmounted(() => {
       <i class="fa-solid fa-chevron-right text-xs"></i>
     </button>
 
-    <!-- Floating Left Panel: Struktur, Aset & Tampilan (tetap mounted agar tidak fetch ulang / merusak state) -->
+    <!-- Floating Left Panel: Struktur, Aset & Tampilan -->
     <div
       v-if="!error"
       class="absolute top-[4.625rem] bottom-[3.25rem] left-3.5 z-20 w-[16.5rem] max-w-[calc(100vw-1.75rem)] xl:w-[17.5rem] transition-[transform,opacity] duration-200 ease-out will-change-transform"
@@ -1557,12 +1557,12 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- Floating Toggle Button: Buka Panel Kanan (ikon panah saja, tanpa teks "Panel") -->
+    <!-- Floating Toggle Button: Buka Panel Kanan -->
     <button
       v-if="!error"
       v-show="!rightPanelOpen && !activeRightDrawer"
       type="button"
-      class="absolute right-3.5 top-[4.625rem] z-20 flex h-10 w-10 items-center justify-center rounded-2xl border border-white/80 bg-[#F7F7F8]/95 text-slate-600 shadow-[0_6px_20px_rgba(15,23,42,0.09)] ring-1 ring-slate-200/80 backdrop-blur-md hover:bg-white hover:text-[#CF2C2F] active:scale-95 transition"
+      class="absolute right-3.5 top-[4.625rem] z-20 flex h-10 w-10 items-center justify-center rounded-[4px] bg-ivory/95 text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md hover:bg-ivory hover:text-[#7E131D] transition"
       title="Buka Panel Kanan (Properti & Lapisan)"
       aria-label="Buka Panel Kanan"
       @click="toggleRightPanel"
@@ -1578,7 +1578,7 @@ onUnmounted(() => {
     >
       <div
         v-if="activeRightDrawer === 'notes' && rancangan?.id"
-        class="ws3d-drawer-themed h-full overflow-hidden rounded-2xl border border-white/80 bg-[#F7F7F8]/95 shadow-[0_8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/80 backdrop-blur-md"
+        class="ws3d-drawer-themed h-full overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
         <NotesPanel
           :design-id="rancangan.id"
@@ -1592,7 +1592,7 @@ onUnmounted(() => {
       </div>
       <div
         v-else-if="activeRightDrawer === 'ai' && rancangan?.id"
-        class="ws3d-drawer-themed h-full overflow-hidden rounded-2xl border border-white/80 bg-[#F7F7F8]/95 shadow-[0_8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/80 backdrop-blur-md"
+        class="ws3d-drawer-themed h-full overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
         <AiWorkspacePanel
           :design-id="rancangan.id"
@@ -1628,11 +1628,11 @@ onUnmounted(() => {
     <!-- Selected Note Popover (Floating di atas status bar) -->
     <div
       v-if="!error && selectedNote"
-      class="absolute bottom-14 left-1/2 -translate-x-1/2 z-20 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-300/80 p-3.5 shadow-[0_8px_24px_rgba(15,23,42,0.12)] backdrop-blur-md text-xs"
+      class="absolute bottom-14 left-1/2 -translate-x-1/2 z-20 w-72 max-w-[calc(100vw-2rem)] rounded-[4px] p-3.5 shadow-[0_8px_24px_rgba(44,2,6,0.16)] backdrop-blur-md text-xs"
       :style="getSelectedNotePopoverStyle(selectedNote).card"
     >
       <div class="flex items-center justify-between gap-2">
-        <strong class="text-slate-900" :style="getSelectedNotePopoverStyle(selectedNote).title">{{ selectedNote.judul }}</strong>
+        <strong class="text-burgundy" :style="getSelectedNotePopoverStyle(selectedNote).title">{{ selectedNote.judul }}</strong>
         <button
           type="button"
           class="text-[#4A192C] hover:text-[#2A111A] transition"
@@ -1642,21 +1642,21 @@ onUnmounted(() => {
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <p class="mt-1 text-xs text-slate-700" :style="getSelectedNotePopoverStyle(selectedNote).body">{{ selectedNote.isi }}</p>
+      <p class="mt-1 text-xs text-ink" :style="getSelectedNotePopoverStyle(selectedNote).body">{{ selectedNote.isi }}</p>
     </div>
 
-    <!-- Floating Bottom Status Bar (Minimalis & Tidak Menempel Tepi) -->
+    <!-- Floating Bottom Status Bar -->
     <footer v-if="!error" class="pointer-events-none absolute inset-x-3.5 bottom-3 z-20 flex justify-center">
-      <div class="pointer-events-auto flex max-w-full items-center gap-2.5 sm:gap-3 rounded-full border border-slate-200/80 bg-white/90 px-3.5 py-1.5 text-[0.6875rem] text-slate-600 shadow-[0_4px_16px_rgba(15,23,42,0.07)] backdrop-blur-md select-none">
-        <span class="font-semibold text-slate-700 whitespace-nowrap">Venue {{ venueW }}m × {{ venueD }}m</span>
-        <span class="hidden sm:inline text-slate-300">•</span>
-        <span class="hidden sm:inline whitespace-nowrap">{{ elements.filter((e) => e.element_type === 'wall').length }} tembok, {{ items.length }} dekorasi</span>
-        <span class="hidden lg:inline text-slate-300">•</span>
-        <span class="hidden lg:inline text-slate-400 whitespace-nowrap">
-          Pan: Klik Kiri • Orbit: Klik Kanan • Zoom: Scroll • Gizmo: W/E/R
+      <div class="pointer-events-auto flex max-w-full select-none items-center gap-2.5 sm:gap-3 rounded-[3px] bg-ivory/95 px-3.5 py-1.5 text-[0.6875rem] text-muted shadow-[0_4px_16px_rgba(44,2,6,0.12)] backdrop-blur-md">
+        <span class="whitespace-nowrap font-semibold text-burgundy">Venue {{ venueW }}m × {{ venueD }}m</span>
+        <span class="hidden text-burgundy/25 sm:inline">|</span>
+        <span class="hidden whitespace-nowrap sm:inline">{{ elements.filter((e) => e.element_type === 'wall').length }} tembok, {{ items.length }} dekorasi</span>
+        <span class="hidden text-burgundy/25 lg:inline">|</span>
+        <span class="hidden whitespace-nowrap text-muted lg:inline">
+          Pan: Klik Kiri · Orbit: Klik Kanan · Zoom: Scroll · Gizmo: W/E/R
         </span>
-        <span class="hidden sm:inline text-slate-300">•</span>
-        <span class="hidden sm:inline font-semibold text-slate-500 whitespace-nowrap">
+        <span class="hidden text-burgundy/25 sm:inline">|</span>
+        <span class="hidden whitespace-nowrap font-semibold text-burgundy sm:inline">
           {{ sceneSettings.quality === 'high' ? 'Tinggi' : sceneSettings.quality === 'medium' ? 'Sedang' : 'Rendah' }}
         </span>
       </div>
@@ -1754,13 +1754,13 @@ onUnmounted(() => {
   color: #6EE7B7 !important;
 }
 
-.ws3d-dark header button:not(.bg-\[\#CF2C2F\]):not(.ws3d-theme-switch):hover,
-.ws3d-dark header a:not(.bg-\[\#CF2C2F\]):hover {
+.ws3d-dark header button:not(.bg-\[\#7E131D\]):not(.ws3d-theme-switch):hover,
+.ws3d-dark header a:not(.bg-\[\#7E131D\]):hover {
   background-color: #343647 !important;
-  color: #F8FAFC !important;
+  color: #FFF5E1 !important;
 }
 
-.ws3d-dark aside button:not(.bg-\[\#CF2C2F\]):hover {
+.ws3d-dark aside button:not(.bg-\[\#7E131D\]):hover {
   background-color: #343647 !important;
 }
 
@@ -1770,7 +1770,7 @@ onUnmounted(() => {
 .ws3d-dark textarea {
   background-color: #1B1C25 !important;
   border-color: rgba(92, 96, 122, 0.7) !important;
-  color: #F1F5F9 !important;
+  color: #FFF5E1 !important;
 }
 
 .ws3d-dark input::placeholder,
@@ -1778,14 +1778,26 @@ onUnmounted(() => {
   color: #64748B !important;
 }
 
-/* Pertahankan knob putih pada switch tema & tombol merah utama WedSpace */
+/* Pertahankan knob krem pada switch tema & tombol crimson utama WedSpace */
 .ws3d-dark .ws3d-theme-switch .bg-white {
-  background-color: #FFFFFF !important;
+  background-color: #FFF5E1 !important;
 }
 
-.ws3d-dark .bg-\[\#CF2C2F\] {
-  background-color: #CF2C2F !important;
-  color: #FFFFFF !important;
+.ws3d-dark .bg-\[\#7E131D\] {
+  background-color: #7E131D !important;
+  color: #FFF5E1 !important;
+}
+
+.ws3d-dark .text-burgundy {
+  color: #FFF5E1 !important;
+}
+
+.ws3d-dark .bg-champagne,
+.ws3d-dark .bg-champagne\/55,
+.ws3d-dark .bg-champagne\/60,
+.ws3d-dark .bg-champagne\/50,
+.ws3d-dark .bg-champagne\/40 {
+  background-color: #2B1218 !important;
 }
 
 /* Tema Dark Mode Khusus Catatan WO & Asisten AI Workspace (mengikuti referensi dark wine-plum WedSpace) */

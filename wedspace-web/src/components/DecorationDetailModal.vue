@@ -35,14 +35,12 @@ const adalahAsetPlatform = computed(() => {
   <Teleport to="body">
     <div
       v-if="tampil && dekorasi"
-      class="fixed inset-0 z-[60] flex items-center justify-center bg-licorice/55 p-4 backdrop-blur-[2px]"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
       @click.self="$emit('tutup')"
     >
-      <div class="ws-paper-card max-h-[90vh] w-full max-w-lg overflow-y-auto bg-marshmallow">
-        <div class="checkerboard-trim border-b-2 border-licorice"></div>
-
+      <div class="ws-paper-card max-h-[90vh] w-full max-w-lg overflow-y-auto">
         <!-- Image Header -->
-        <div class="relative border-b-2 border-licorice bg-grid-paper">
+        <div class="relative border-b border-burgundy/15 bg-champagne">
           <img
             v-if="urlGambar"
             :src="urlGambar"
@@ -51,105 +49,97 @@ const adalahAsetPlatform = computed(() => {
           />
           <div
             v-else
-            class="bg-stripes-pink flex h-48 items-center justify-center"
+            class="flex h-48 items-center justify-center bg-champagne"
           >
-            <span class="flex h-20 w-20 items-center justify-center rounded-full border-2 border-licorice bg-marshmallow font-heading text-4xl font-bold text-cherry shadow-[3px_3px_0px_#7F1125]">
+            <span class="flex h-16 w-16 items-center justify-center rounded-[3px] bg-ivory font-heading text-3xl font-black text-burgundy">
               {{ (dekorasi.nama_dekorasi || '?').trim().charAt(0).toUpperCase() }}
             </span>
           </div>
 
-          <!-- Category sticker -->
-          <span class="ws-badge-sticker absolute bottom-3 left-4 bg-strawberry text-licorice">
+          <span class="absolute bottom-3 left-4 rounded-[2px] bg-burgundy-deep/90 px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.14em] text-ivory">
             {{ dekorasi.kategori }}
           </span>
 
-          <!-- Visibility badge -->
           <span
             v-if="dekorasi.visibility === 'public'"
-            class="ws-badge-sticker absolute bottom-3 right-4 bg-apple/80 text-licorice"
+            class="absolute bottom-3 right-4 rounded-[2px] bg-ivory/95 px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-burgundy"
           >
-            <i class="fa-solid fa-globe mr-1 text-cherry"></i>Katalog Publik
+            <i class="fa-solid fa-globe mr-1 text-crimson"></i>Katalog Publik
           </span>
           <span
             v-else
-            class="ws-badge-sticker absolute bottom-3 right-4 bg-violet/50 text-licorice"
+            class="absolute bottom-3 right-4 rounded-[2px] bg-burgundy/90 px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-ivory"
           >
             <i class="fa-solid fa-lock mr-1"></i>Katalog Privat
           </span>
         </div>
 
         <div class="p-6">
-          <!-- Title & Price -->
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 class="font-heading text-3xl font-bold text-licorice">{{ dekorasi.nama_dekorasi }}</h2>
-              <!-- Contributor info -->
+              <h2 class="font-heading text-2xl font-black text-burgundy">{{ dekorasi.nama_dekorasi }}</h2>
               <div class="mt-1.5 flex items-center gap-2">
-                <span class="text-xs font-semibold text-muted">Kontributor:</span>
+                <span class="text-xs font-medium text-muted">Kontributor:</span>
                 <span
                   v-if="adalahAsetPlatform"
-                  class="inline-flex items-center gap-1 rounded-full border border-licorice/40 bg-paper px-2.5 py-0.5 text-xs font-bold text-cherry"
+                  class="inline-flex items-center gap-1 rounded-[2px] bg-champagne px-2 py-0.5 text-xs font-semibold text-burgundy"
                 >
-                  <i class="fa-solid fa-certificate text-[0.6875rem]"></i>WedSpace Platform
+                  <i class="fa-solid fa-certificate text-[0.625rem] text-crimson"></i>WedSpace Platform
                 </span>
                 <span
                   v-else
-                  class="inline-flex items-center gap-1 rounded-full border border-licorice/40 bg-paper px-2.5 py-0.5 text-xs font-bold text-licorice"
+                  class="inline-flex items-center gap-1 rounded-[2px] bg-champagne px-2 py-0.5 text-xs font-semibold text-burgundy"
                 >
-                  <i class="fa-solid fa-user-pen text-cherry text-[0.6875rem]"></i>{{ dekorasi.kontributor || 'Wedding Organizer' }}
+                  <i class="fa-solid fa-user-pen text-[0.625rem] text-crimson"></i>{{ dekorasi.kontributor || 'Wedding Organizer' }}
                 </span>
               </div>
             </div>
 
             <div class="text-right">
               <span class="ws-price-pill text-sm">{{ rupiah(dekorasi.harga) }}</span>
-              <p class="mt-1 text-[0.6875rem] font-semibold uppercase text-muted">Harga Referensi</p>
+              <p class="mt-1 text-[0.65rem] font-medium uppercase tracking-[0.1em] text-muted">Harga Referensi</p>
             </div>
           </div>
 
-          <!-- Dimension & Spec Details -->
-          <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <div class="rounded-xl border border-licorice/40 bg-paper p-2.5 text-center">
-              <span class="block text-[0.6875rem] font-bold uppercase tracking-wider text-muted">Dimensi</span>
-              <span class="mt-0.5 font-bold text-licorice text-xs">
+          <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            <div class="rounded-[3px] bg-champagne/55 p-2.5 text-center">
+              <span class="block text-[0.65rem] font-medium uppercase tracking-[0.14em] text-muted">Dimensi</span>
+              <span class="mt-0.5 block text-xs font-bold text-burgundy">
                 {{ dekorasi.panjang }} × {{ dekorasi.lebar }} × {{ dekorasi.tinggi }} cm
               </span>
             </div>
-            <div class="rounded-xl border border-licorice/40 bg-paper p-2.5 text-center">
-              <span class="block text-[0.6875rem] font-bold uppercase tracking-wider text-muted">Visibilitas</span>
-              <span class="mt-0.5 font-bold text-xs uppercase" :class="dekorasi.visibility === 'public' ? 'text-cherry' : 'text-licorice'">
+            <div class="rounded-[3px] bg-champagne/55 p-2.5 text-center">
+              <span class="block text-[0.65rem] font-medium uppercase tracking-[0.14em] text-muted">Visibilitas</span>
+              <span class="mt-0.5 block text-xs font-bold uppercase" :class="dekorasi.visibility === 'public' ? 'text-crimson' : 'text-burgundy'">
                 {{ dekorasi.visibility }}
               </span>
             </div>
-            <div class="col-span-2 sm:col-span-1 rounded-xl border border-licorice/40 bg-paper p-2.5 text-center">
-              <span class="block text-[0.6875rem] font-bold uppercase tracking-wider text-muted">Aset 3D</span>
-              <span class="mt-0.5 font-bold text-xs" :class="dekorasi.model_3d ? 'text-apple font-bold' : 'text-muted'">
+            <div class="col-span-2 rounded-[3px] bg-champagne/55 p-2.5 text-center sm:col-span-1">
+              <span class="block text-[0.65rem] font-medium uppercase tracking-[0.14em] text-muted">Aset 3D</span>
+              <span class="mt-0.5 block text-xs font-bold" :class="dekorasi.model_3d ? 'text-burgundy' : 'text-muted'">
                 {{ dekorasi.model_3d ? 'Tersedia' : 'Standar' }}
               </span>
             </div>
           </div>
 
-          <!-- Description -->
           <div class="mt-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-licorice">Deskripsi</h3>
-            <p class="mt-1 text-sm leading-relaxed text-licorice/80">
+            <h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-burgundy">Deskripsi</h3>
+            <p class="mt-1 text-sm leading-relaxed text-ink/80">
               {{ dekorasi.deskripsi || 'Tidak ada deskripsi tambahan untuk item dekorasi ini.' }}
             </p>
           </div>
 
-          <!-- Venue Planning Usage Notice Banner -->
-          <div class="mt-5 rounded-xl border-2 border-licorice/30 bg-violet/20 p-3.5 flex items-start gap-3">
-            <i class="fa-solid fa-shapes text-cherry mt-0.5 text-base"></i>
-            <div class="text-xs text-licorice/85 leading-relaxed">
-              <strong class="font-bold">Dapat Digunakan pada Rancangan:</strong>
-              Dekorasi ini tersedia untuk ditambahkan ke rancangan venue pernikahan Anda melalui Workspace 2D & Visualisasi 3D.
+          <div class="mt-5 flex items-start gap-3 rounded-[3px] bg-champagne/70 p-3.5">
+            <i class="fa-solid fa-shapes mt-0.5 text-sm text-crimson"></i>
+            <div class="text-xs leading-relaxed text-ink/85">
+              <strong class="font-semibold text-burgundy">Dapat Digunakan pada Rancangan:</strong>
+              Dekorasi ini tersedia untuk ditambahkan ke rancangan venue pernikahan Anda melalui Workspace 2D &amp; Visualisasi 3D.
             </div>
           </div>
 
-          <!-- Close Action -->
           <button
             type="button"
-            class="ws-btn-cherry mt-6 w-full py-3 font-bold"
+            class="ws-btn-cherry mt-6 w-full py-2.5"
             @click="$emit('tutup')"
           >
             Tutup

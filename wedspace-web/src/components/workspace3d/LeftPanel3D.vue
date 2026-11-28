@@ -289,14 +289,14 @@ onMounted(muatKatalog)
 </script>
 
 <template>
-  <aside class="flex h-full flex-col overflow-hidden rounded-2xl border border-white/80 bg-[#F7F7F8]/95 shadow-[0_8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/80 backdrop-blur-md">
+  <aside class="flex h-full flex-col overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
     <!-- Header Panel Kiri (bergaya referensi: ikon + judul + tombol tutup panah) -->
     <div class="border-b border-slate-200/80 px-3 pt-2.5 pb-2 space-y-2">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <i
             :class="[
-              'fa-solid text-xs text-[#CF2C2F]',
+              'fa-solid text-xs text-[#7E131D]',
               mainTab === 'struktur' ? 'fa-cubes' : mainTab === 'aset' ? 'fa-folder-open' : 'fa-palette',
             ]"
           ></i>
@@ -306,7 +306,7 @@ onMounted(muatKatalog)
         </div>
         <button
           type="button"
-          class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-[#CF2C2F] transition"
+          class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-white hover:text-[#7E131D] transition"
           title="Tutup Panel Kiri"
           aria-label="Tutup Panel Kiri"
           @click="$emit('tutup')"
@@ -320,7 +320,7 @@ onMounted(muatKatalog)
         <button
           type="button"
           class="rounded-lg py-1 transition"
-          :class="mainTab === 'struktur' ? 'bg-white text-[#CF2C2F] font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+          :class="mainTab === 'struktur' ? 'bg-white text-[#7E131D] font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
           @click="mainTab = 'struktur'"
         >
           Struktur
@@ -328,7 +328,7 @@ onMounted(muatKatalog)
         <button
           type="button"
           class="rounded-lg py-1 transition"
-          :class="mainTab === 'aset' ? 'bg-white text-[#CF2C2F] font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+          :class="mainTab === 'aset' ? 'bg-white text-[#7E131D] font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
           @click="mainTab = 'aset'"
         >
           Aset
@@ -336,7 +336,7 @@ onMounted(muatKatalog)
         <button
           type="button"
           class="rounded-lg py-1 transition"
-          :class="mainTab === 'tampilan' ? 'bg-white text-[#CF2C2F] font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
+          :class="mainTab === 'tampilan' ? 'bg-white text-[#7E131D] font-semibold shadow-2xs' : 'text-slate-600 hover:text-slate-900'"
           @click="mainTab = 'tampilan'"
         >
           Tampilan
@@ -352,11 +352,11 @@ onMounted(muatKatalog)
         <button
           type="button"
           class="flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition"
-          :class="activeTool === 'wall' ? 'border-[#CF2C2F] bg-red-50 text-[#7F1125]' : 'border-slate-200 bg-white text-slate-700 hover:border-red-300'"
+          :class="activeTool === 'wall' ? 'border-[#7E131D] bg-red-50 text-[#7F1125]' : 'border-slate-200 bg-white text-slate-700 hover:border-red-300'"
           @click="$emit('set-tool', activeTool === 'wall' ? 'select' : 'wall')"
         >
           <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-[#CF2C2F]">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-[#7E131D]">
               <i class="fa-solid fa-pen-ruler"></i>
             </span>
             <div>
@@ -364,17 +364,17 @@ onMounted(muatKatalog)
               <p class="text-[0.6875rem] text-slate-500">Klik garis di lantai, Enter selesai</p>
             </div>
           </div>
-          <span v-if="activeTool === 'wall'" class="rounded-full bg-[#CF2C2F] px-2 py-0.5 text-[0.625rem] font-semibold text-white">Aktif</span>
+          <span v-if="activeTool === 'wall'" class="rounded-full bg-[#7E131D] px-2 py-0.5 text-[0.625rem] font-semibold text-white">Aktif</span>
         </button>
 
         <button
           type="button"
           class="flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition"
-          :class="activeTool === 'door' ? 'border-[#CF2C2F] bg-red-50 text-[#7F1125]' : 'border-slate-200 bg-white text-slate-700 hover:border-red-300'"
+          :class="activeTool === 'door' ? 'border-[#7E131D] bg-red-50 text-[#7F1125]' : 'border-slate-200 bg-white text-slate-700 hover:border-red-300'"
           @click="$emit('set-tool', activeTool === 'door' ? 'select' : 'door')"
         >
           <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-[#CF2C2F]">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-[#7E131D]">
               <i class="fa-solid fa-door-open"></i>
             </span>
             <div>
@@ -382,17 +382,17 @@ onMounted(muatKatalog)
               <p class="text-[0.6875rem] text-slate-500">Klik tembok untuk bukaan pintu</p>
             </div>
           </div>
-          <span v-if="activeTool === 'door'" class="rounded-full bg-[#CF2C2F] px-2 py-0.5 text-[0.625rem] font-semibold text-white">Aktif</span>
+          <span v-if="activeTool === 'door'" class="rounded-full bg-[#7E131D] px-2 py-0.5 text-[0.625rem] font-semibold text-white">Aktif</span>
         </button>
 
         <button
           type="button"
           class="flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left transition"
-          :class="activeTool === 'window' ? 'border-[#CF2C2F] bg-red-50 text-[#7F1125]' : 'border-slate-200 bg-white text-slate-700 hover:border-red-300'"
+          :class="activeTool === 'window' ? 'border-[#7E131D] bg-red-50 text-[#7F1125]' : 'border-slate-200 bg-white text-slate-700 hover:border-red-300'"
           @click="$emit('set-tool', activeTool === 'window' ? 'select' : 'window')"
         >
           <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-[#CF2C2F]">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-[#7E131D]">
               <i class="fa-solid fa-window-maximize"></i>
             </span>
             <div>
@@ -400,7 +400,7 @@ onMounted(muatKatalog)
               <p class="text-[0.6875rem] text-slate-500">Klik tembok untuk bukaan jendela</p>
             </div>
           </div>
-          <span v-if="activeTool === 'window'" class="rounded-full bg-[#CF2C2F] px-2 py-0.5 text-[0.625rem] font-semibold text-white">Aktif</span>
+          <span v-if="activeTool === 'window'" class="rounded-full bg-[#7E131D] px-2 py-0.5 text-[0.625rem] font-semibold text-white">Aktif</span>
         </button>
 
         <button
@@ -417,7 +417,7 @@ onMounted(muatKatalog)
               <p class="text-[0.6875rem] text-slate-500">Opsional untuk venue indoor</p>
             </div>
           </div>
-          <i :class="['fa-solid text-xs', hasCeiling ? 'fa-check text-emerald-600' : 'fa-plus text-[#CF2C2F]']"></i>
+          <i :class="['fa-solid text-xs', hasCeiling ? 'fa-check text-emerald-600' : 'fa-plus text-[#7E131D]']"></i>
         </button>
       </div>
 
@@ -429,10 +429,10 @@ onMounted(muatKatalog)
             v-for="b in basicShapes"
             :key="b.shape"
             type="button"
-            class="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center hover:border-[#CF2C2F] hover:bg-red-50/60 transition"
+            class="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center hover:border-[#7E131D] hover:bg-red-50/60 transition"
             @click="$emit('add-primitive', b)"
           >
-            <i :class="['fa-solid text-base text-[#CF2C2F]', b.icon]"></i>
+            <i :class="['fa-solid text-base text-[#7E131D]', b.icon]"></i>
             <span class="text-[0.6875rem] font-semibold text-slate-700 leading-tight">{{ b.label }}</span>
           </button>
         </div>
@@ -448,8 +448,8 @@ onMounted(muatKatalog)
           class="group flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left shadow-2xs transition"
           :class="
             isDraggingCard
-              ? 'border-[#CF2C2F] border-dashed bg-red-50/70 scale-[1.01]'
-              : 'border-slate-200/90 bg-white hover:border-[#CF2C2F] hover:bg-red-50/40'
+              ? 'border-[#7E131D] border-dashed bg-red-50/70 scale-[1.01]'
+              : 'border-slate-200/90 bg-white hover:border-[#7E131D] hover:bg-red-50/40'
           "
           @click="bukaModalUnggah()"
           @dragenter.prevent="isDraggingCard = true"
@@ -457,7 +457,7 @@ onMounted(muatKatalog)
           @dragleave.prevent="isDraggingCard = false"
           @drop.prevent="onDropQuickCard"
         >
-          <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#CF2C2F] text-white shadow-xs group-hover:bg-[#B82225] transition">
+          <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#7E131D] text-white shadow-xs group-hover:bg-[#9A1825] transition">
             <i class="fa-solid fa-arrow-up-from-bracket text-xs"></i>
           </span>
           <div class="min-w-0 leading-tight">
@@ -474,7 +474,7 @@ onMounted(muatKatalog)
         <div v-if="selectedCategory" class="flex items-center justify-between gap-1.5">
           <button
             type="button"
-            class="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-white hover:text-[#CF2C2F] transition"
+            class="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-white hover:text-[#7E131D] transition"
             @click="selectedCategory = null; cari = ''"
           >
             <i class="fa-solid fa-chevron-left text-[0.625rem]"></i>
@@ -489,7 +489,7 @@ onMounted(muatKatalog)
           v-model="cari"
           type="search"
           :placeholder="selectedCategory ? 'Cari di kategori ini…' : 'Cari semua aset…'"
-          class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-[#CF2C2F] focus:outline-none"
+          class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-[#7E131D] focus:outline-none"
         />
       </div>
 
@@ -498,11 +498,11 @@ onMounted(muatKatalog)
         <!-- Folder Aset Saya -->
         <button
           type="button"
-          class="group flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#CF2C2F] hover:bg-red-50/40 transition"
+          class="group flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#7E131D] hover:bg-red-50/40 transition"
           @click="selectedCategory = '__saya__'"
         >
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#CF2C2F]">
+            <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#7E131D]">
               <i class="fa-solid fa-user text-xs"></i>
             </span>
             <span class="truncate text-xs font-semibold text-slate-800">Aset Saya</span>
@@ -511,7 +511,7 @@ onMounted(muatKatalog)
             <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.625rem] font-semibold text-slate-500">
               {{ daftarSaya.length }}
             </span>
-            <i class="fa-solid fa-chevron-right text-[0.625rem] text-slate-400 group-hover:text-[#CF2C2F] transition"></i>
+            <i class="fa-solid fa-chevron-right text-[0.625rem] text-slate-400 group-hover:text-[#7E131D] transition"></i>
           </div>
         </button>
 
@@ -520,11 +520,11 @@ onMounted(muatKatalog)
           v-for="kat in daftarKategori"
           :key="kat.nama"
           type="button"
-          class="group flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#CF2C2F] hover:bg-red-50/40 transition"
+          class="group flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#7E131D] hover:bg-red-50/40 transition"
           @click="selectedCategory = kat.nama"
         >
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 group-hover:bg-red-50 group-hover:text-[#CF2C2F] transition">
+            <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 group-hover:bg-red-50 group-hover:text-[#7E131D] transition">
               <i class="fa-solid fa-folder text-xs"></i>
             </span>
             <span class="truncate text-xs font-bold uppercase tracking-wide text-slate-800">{{ kat.nama }}</span>
@@ -533,7 +533,7 @@ onMounted(muatKatalog)
             <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[0.625rem] font-semibold text-slate-500">
               {{ kat.count }}
             </span>
-            <i class="fa-solid fa-chevron-right text-[0.625rem] text-slate-400 group-hover:text-[#CF2C2F] transition"></i>
+            <i class="fa-solid fa-chevron-right text-[0.625rem] text-slate-400 group-hover:text-[#7E131D] transition"></i>
           </div>
         </button>
       </div>
@@ -547,7 +547,7 @@ onMounted(muatKatalog)
             v-for="d in daftarFilter"
             :key="d.id"
             type="button"
-            class="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-left hover:border-[#CF2C2F] hover:shadow-xs transition"
+            class="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-left hover:border-[#7E131D] hover:shadow-xs transition"
             @click="$emit('add-decoration', d)"
           >
             <div class="relative aspect-[4/3] w-full bg-slate-50 overflow-hidden">
@@ -564,7 +564,7 @@ onMounted(muatKatalog)
                 <i :class="['fa-solid text-lg', ikonKategori(d.kategori)]"></i>
                 <span class="text-[0.625rem] font-medium">{{ d.kategori }}</span>
               </div>
-              <span class="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/95 text-[#CF2C2F] shadow-2xs ring-1 ring-slate-200 group-hover:bg-[#CF2C2F] group-hover:text-white transition">
+              <span class="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/95 text-[#7E131D] shadow-2xs ring-1 ring-slate-200 group-hover:bg-[#7E131D] group-hover:text-white transition">
                 <i class="fa-solid fa-plus text-[0.625rem]"></i>
               </span>
             </div>
@@ -601,7 +601,7 @@ onMounted(muatKatalog)
               :key="t.id"
               type="button"
               class="rounded-lg border py-1 text-[0.6875rem] font-medium transition"
-              :class="sceneSettings.floor.texturePreset === t.id ? 'border-[#CF2C2F] bg-red-50 text-[#CF2C2F] font-semibold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
+              :class="sceneSettings.floor.texturePreset === t.id ? 'border-[#7E131D] bg-red-50 text-[#7E131D] font-semibold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
               @click="$emit('update-floor', { texturePreset: t.id })"
             >
               {{ t.label }}
@@ -620,7 +620,7 @@ onMounted(muatKatalog)
             max="1"
             step="0.05"
             :value="sceneSettings.floor.roughness"
-            class="w-full accent-[#CF2C2F]"
+            class="w-full accent-[#7E131D]"
             @input="$emit('update-floor', { roughness: Number($event.target.value) })"
           />
         </label>
@@ -636,7 +636,7 @@ onMounted(muatKatalog)
             max="4"
             step="0.5"
             :value="sceneSettings.floor.textureScale"
-            class="w-full accent-[#CF2C2F]"
+            class="w-full accent-[#7E131D]"
             @input="$emit('update-floor', { textureScale: Number($event.target.value) })"
           />
         </label>
@@ -652,7 +652,7 @@ onMounted(muatKatalog)
             :key="p.id"
             type="button"
             class="rounded-lg border py-1.5 text-xs font-medium transition"
-            :class="sceneSettings.lighting.preset === p.id ? 'border-[#CF2C2F] bg-red-50 text-[#CF2C2F] font-semibold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
+            :class="sceneSettings.lighting.preset === p.id ? 'border-[#7E131D] bg-red-50 text-[#7E131D] font-semibold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
             @click="$emit('update-lighting', { preset: p.id })"
           >
             {{ p.label }}
@@ -670,7 +670,7 @@ onMounted(muatKatalog)
             max="2"
             step="0.05"
             :value="sceneSettings.lighting.ambientIntensity"
-            class="w-full accent-[#CF2C2F]"
+            class="w-full accent-[#7E131D]"
             @input="$emit('update-lighting', { ambientIntensity: Number($event.target.value) })"
           />
         </label>
@@ -686,7 +686,7 @@ onMounted(muatKatalog)
             max="2.5"
             step="0.05"
             :value="sceneSettings.lighting.directionalIntensity"
-            class="w-full accent-[#CF2C2F]"
+            class="w-full accent-[#7E131D]"
             @input="$emit('update-lighting', { directionalIntensity: Number($event.target.value) })"
           />
         </label>
@@ -696,7 +696,7 @@ onMounted(muatKatalog)
           <input
             type="checkbox"
             :checked="sceneSettings.lighting.shadowsEnabled"
-            class="accent-[#CF2C2F]"
+            class="accent-[#7E131D]"
             @change="$emit('update-lighting', { shadowsEnabled: $event.target.checked })"
           />
         </label>
@@ -711,7 +711,7 @@ onMounted(muatKatalog)
             :key="q.id"
             type="button"
             class="rounded-lg border py-1 text-xs font-medium transition"
-            :class="sceneSettings.quality === q.id ? 'border-[#CF2C2F] bg-red-50 text-[#CF2C2F] font-semibold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
+            :class="sceneSettings.quality === q.id ? 'border-[#7E131D] bg-red-50 text-[#7E131D] font-semibold' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'"
             @click="$emit('set-quality', q.id)"
           >
             {{ q.label }}
@@ -734,39 +734,36 @@ onMounted(muatKatalog)
           v-if="modalUnggah"
           role="dialog"
           aria-modal="true"
-          class="fixed inset-0 z-[80] flex items-center justify-center bg-licorice/50 p-4 backdrop-blur-[3px]"
+          class="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
           @click.self="!unggahSibuk && (modalUnggah = false)"
         >
-          <div class="ws-paper-card relative w-full max-w-[390px] overflow-hidden rounded-[20px] bg-marshmallow shadow-[5px_5px_0px_#7F1125]">
-            <div class="bg-grid-subtle px-5 pt-5 pb-4">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-licorice bg-marshmallow px-2.5 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.1em] text-licorice shadow-[2px_2px_0px_#7F1125]">
-                    <span class="h-1.5 w-1.5 rounded-full bg-cherry"></span>
-                    <span>Aset 3D / SketchUp</span>
-                  </span>
-                  <h2 class="font-heading mt-2 text-2xl leading-tight font-bold text-licorice">
-                    Unggah Aset 3D
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  :disabled="unggahSibuk"
-                  class="flex h-7 w-7 items-center justify-center rounded-lg border border-licorice/40 bg-paper text-xs text-licorice hover:bg-strawberry transition"
-                  title="Tutup"
-                  @click="modalUnggah = false"
-                >
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
+          <div class="ws-paper-card relative w-full max-w-[400px] overflow-hidden">
+            <div class="flex items-center justify-between border-b border-burgundy/15 bg-burgundy-deep px-5 py-3.5 text-ivory">
+              <div>
+                <p class="text-[0.625rem] font-medium uppercase tracking-[0.18em] text-ivory/70">Aset 3D / SketchUp</p>
+                <h2 class="font-heading mt-0.5 text-xl font-bold leading-tight text-ivory">
+                  Unggah Aset 3D
+                </h2>
               </div>
+              <button
+                type="button"
+                :disabled="unggahSibuk"
+                class="flex h-7 w-7 items-center justify-center rounded-[3px] border border-ivory/25 text-xs text-ivory transition hover:bg-burgundy-soft"
+                title="Tutup"
+                @click="modalUnggah = false"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
 
-              <p v-if="unggahError" class="mt-3 rounded-lg border border-cherry bg-strawberry/80 px-2.5 py-1.5 text-[0.72rem] font-semibold text-cherry">
+            <div class="px-5 py-4">
+              <p v-if="unggahError" class="mb-3 rounded-[2px] bg-crimson/10 px-3 py-2 text-[0.72rem] font-medium text-crimson">
                 {{ unggahError }}
               </p>
 
-              <form class="mt-3.5 space-y-2.5 text-xs" @submit.prevent="kirimUnggahAset">
+              <form class="space-y-3 text-xs" @submit.prevent="kirimUnggahAset">
                 <div>
-                  <label class="block text-[0.6875rem] font-bold text-licorice mb-1">File Model 3D (.glb, .gltf, .obj, .dae)</label>
+                  <label class="mb-1 block text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-burgundy/85">File Model 3D (.glb, .gltf, .obj, .dae)</label>
                   <input
                     ref="inputModelRef"
                     type="file"
@@ -777,13 +774,13 @@ onMounted(muatKatalog)
                   <div
                     role="button"
                     tabindex="0"
-                    class="flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-3 py-4 text-center cursor-pointer transition"
+                    class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[3px] border border-dashed px-3 py-4 text-center transition"
                     :class="
                       isDraggingModel
-                        ? 'border-cherry bg-strawberry/45 scale-[1.01]'
+                        ? 'border-crimson bg-champagne'
                         : unggahFileModel
-                          ? 'border-licorice/60 bg-paper'
-                          : 'border-licorice/40 bg-paper hover:border-cherry hover:bg-strawberry/20'
+                          ? 'border-burgundy/40 bg-champagne/40'
+                          : 'border-burgundy/30 bg-champagne/30 hover:border-crimson hover:bg-champagne/60'
                     "
                     @click="inputModelRef?.click()"
                     @keydown.enter.prevent="inputModelRef?.click()"
@@ -793,36 +790,36 @@ onMounted(muatKatalog)
                     @drop.prevent="onDropModel3D"
                   >
                     <template v-if="unggahFileModel">
-                      <div class="flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-licorice bg-strawberry/70 text-cherry">
+                      <div class="flex h-9 w-9 items-center justify-center rounded-[3px] bg-burgundy text-ivory">
                         <i class="fa-solid fa-cube text-sm"></i>
                       </div>
-                      <p class="max-w-full truncate text-xs font-bold text-licorice">{{ unggahFileModel.name }}</p>
+                      <p class="max-w-full truncate text-xs font-bold text-burgundy">{{ unggahFileModel.name }}</p>
                       <p class="text-[0.65rem] text-muted">
-                        {{ formatUkuranFile(unggahFileModel.size) }} • Klik atau tarik file lain untuk mengganti
+                        {{ formatUkuranFile(unggahFileModel.size) }} · Klik atau tarik file lain untuk mengganti
                       </p>
                     </template>
                     <template v-else>
-                      <div class="flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-licorice bg-marshmallow text-cherry shadow-[2px_2px_0px_#7F1125]">
+                      <div class="flex h-9 w-9 items-center justify-center rounded-[3px] bg-burgundy text-ivory">
                         <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
                       </div>
-                      <p class="text-xs font-bold text-licorice">
+                      <p class="text-xs font-semibold text-burgundy">
                         {{ isDraggingModel ? 'Lepaskan file 3D di sini' : 'Tarik & lepas file 3D ke sini' }}
                       </p>
                       <p class="text-[0.65rem] text-muted">atau klik untuk memilih file (.glb, .gltf, .obj, .dae)</p>
                     </template>
                   </div>
-                  <p class="mt-1 text-[0.65rem] text-muted leading-snug">
+                  <p class="mt-1 text-[0.65rem] leading-snug text-muted">
                     Dari SketchUp: pilih <strong>File → Export → 3D Model</strong> lalu simpan sebagai <strong>.dae</strong>, <strong>.obj</strong>, atau <strong>.glb</strong>.
                   </p>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
                   <label class="block">
-                    <span class="text-[0.6875rem] font-bold text-licorice">Nama Aset</span>
+                    <span class="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-burgundy/80">Nama Aset</span>
                     <input v-model="unggahNama" type="text" placeholder="mis. Kursi Pelaminan" class="ws-input mt-0.5 py-1.5 text-xs" />
                   </label>
                   <label class="block">
-                    <span class="text-[0.6875rem] font-bold text-licorice">Kategori</span>
+                    <span class="text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-burgundy/80">Kategori</span>
                     <select v-model="unggahKategori" class="ws-input mt-0.5 py-1.5 text-xs">
                       <option v-for="k in kategoriOpsi" :key="k" :value="k">{{ k }}</option>
                     </select>
@@ -831,41 +828,41 @@ onMounted(muatKatalog)
 
                 <div class="grid grid-cols-3 gap-1.5">
                   <label class="block">
-                    <span class="text-[0.65rem] font-bold text-licorice">Panjang (cm)</span>
+                    <span class="text-[0.65rem] font-semibold text-burgundy/80">Panjang (cm)</span>
                     <input v-model.number="unggahPanjang" type="number" min="10" class="ws-input mt-0.5 py-1 text-xs" />
                   </label>
                   <label class="block">
-                    <span class="text-[0.65rem] font-bold text-licorice">Lebar (cm)</span>
+                    <span class="text-[0.65rem] font-semibold text-burgundy/80">Lebar (cm)</span>
                     <input v-model.number="unggahLebar" type="number" min="10" class="ws-input mt-0.5 py-1 text-xs" />
                   </label>
                   <label class="block">
-                    <span class="text-[0.65rem] font-bold text-licorice">Tinggi (cm)</span>
+                    <span class="text-[0.65rem] font-semibold text-burgundy/80">Tinggi (cm)</span>
                     <input v-model.number="unggahTinggi" type="number" min="10" class="ws-input mt-0.5 py-1 text-xs" />
                   </label>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
                   <label class="block">
-                    <span class="text-[0.65rem] font-bold text-licorice">Harga Sewa (Rp)</span>
+                    <span class="text-[0.65rem] font-semibold text-burgundy/80">Harga Sewa (Rp)</span>
                     <input v-model.number="unggahHarga" type="number" min="0" step="10000" class="ws-input mt-0.5 py-1 text-xs" />
                   </label>
                   <label class="block">
-                    <span class="text-[0.65rem] font-bold text-licorice">Gambar Preview (Opsional)</span>
+                    <span class="text-[0.65rem] font-semibold text-burgundy/80">Gambar Preview (Opsional)</span>
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
-                      class="mt-0.5 w-full rounded-xl border-[1.5px] border-licorice bg-paper px-1.5 py-1 text-[0.65rem] text-licorice cursor-pointer"
+                      class="mt-0.5 w-full cursor-pointer rounded-[3px] border border-burgundy/25 bg-ivory px-1.5 py-1 text-[0.65rem] text-burgundy"
                       @change="onPilihFileGambar"
                     />
                   </label>
                 </div>
 
-                <label class="flex items-center gap-2 pt-0.5 text-[0.72rem] font-semibold text-licorice cursor-pointer">
-                  <input v-model="unggahLangsungMasuk" type="checkbox" class="accent-cherry" />
+                <label class="flex cursor-pointer items-center gap-2 pt-0.5 text-[0.72rem] font-medium text-burgundy">
+                  <input v-model="unggahLangsungMasuk" type="checkbox" class="accent-crimson" />
                   <span>Langsung tambahkan ke Workspace 3D setelah diunggah</span>
                 </label>
 
-                <div class="flex gap-2 pt-1">
+                <div class="flex gap-2 border-t border-burgundy/12 pt-3">
                   <button
                     type="button"
                     :disabled="unggahSibuk"
@@ -886,7 +883,6 @@ onMounted(muatKatalog)
                 </div>
               </form>
             </div>
-            <div class="h-1.5 w-full bg-stripes-violet border-t-[1.5px] border-licorice/25"></div>
           </div>
         </div>
       </Transition>

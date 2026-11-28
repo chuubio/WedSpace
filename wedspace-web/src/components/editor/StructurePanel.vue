@@ -103,15 +103,15 @@ function labelTipe(tipe) {
 </script>
 
 <template>
-  <aside class="ws-paper-card flex h-full flex-col overflow-hidden border-2 border-licorice bg-paper shadow-md">
-    <div class="bg-stripes-pink flex items-center justify-between border-b-2 border-licorice px-4 py-2.5">
+  <aside class="flex h-full flex-col overflow-hidden bg-ivory text-ink">
+    <div class="flex items-center justify-between border-b border-burgundy/15 bg-burgundy-deep px-4 py-2.5 text-ivory">
       <div class="flex items-center gap-2">
-        <i class="fa-solid fa-trowel-bricks text-cherry text-xs"></i>
-        <span class="ws-eyebrow">Tembok & Pintu</span>
+        <i class="fa-solid fa-trowel-bricks text-xs text-ivory/80"></i>
+        <span class="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ivory">Tembok &amp; Pintu</span>
       </div>
       <button
         type="button"
-        class="flex h-6 w-6 items-center justify-center rounded-md border border-licorice/40 bg-marshmallow text-xs"
+        class="flex h-6 w-6 items-center justify-center rounded-[2px] border border-ivory/25 text-xs text-ivory hover:bg-burgundy-soft"
         title="Tutup Panel"
         @click="$emit('tutup')"
       >
@@ -119,59 +119,59 @@ function labelTipe(tipe) {
       </button>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
-      <p v-if="error" class="rounded-lg border border-cherry bg-strawberry/70 px-3 py-2 text-[11px] font-semibold text-cherry">
+    <div class="flex-1 space-y-4 overflow-y-auto p-3.5 text-xs">
+      <p v-if="error" class="rounded-[2px] bg-crimson/10 px-3 py-2 text-[11px] font-medium text-crimson">
         {{ error }}
       </p>
 
       <!-- Tambah Cepat -->
       <div class="space-y-2">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-muted">Tambah Elemen Ruangan</p>
+        <p class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted">Tambah Elemen Ruangan</p>
         <div class="grid grid-cols-1 gap-1.5">
           <button
             v-for="p in presets"
             :key="p.label"
             type="button"
             :disabled="sibuk"
-            class="ws-btn-paper flex items-center justify-between px-3 py-2 text-left text-xs font-bold disabled:opacity-50"
+            class="ws-btn-paper flex items-center justify-between px-3 py-2 text-left text-xs disabled:opacity-50"
             @click="tambahStruktur(p)"
           >
             <span class="flex items-center gap-2">
-              <i :class="['fa-solid text-cherry', p.icon]"></i>
+              <i :class="['fa-solid text-crimson', p.icon]"></i>
               <span>{{ p.label }}</span>
             </span>
-            <i class="fa-solid fa-plus text-[10px] text-cherry"></i>
+            <i class="fa-solid fa-plus text-[10px] text-crimson"></i>
           </button>
         </div>
       </div>
 
       <!-- Daftar Struktur Terpasang -->
-      <div class="space-y-2.5 border-t border-dashed border-licorice/30 pt-3">
+      <div class="space-y-2.5 border-t border-burgundy/15 pt-3">
         <div class="flex items-center justify-between">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-muted">
+          <p class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted">
             Struktur di Venue ({{ structures.length }})
           </p>
         </div>
 
-        <div v-if="structures.length === 0" class="rounded-xl border border-dashed border-licorice/30 bg-marshmallow/60 p-4 text-center text-[11px] text-muted">
+        <div v-if="structures.length === 0" class="rounded-[3px] bg-champagne/40 p-4 text-center text-[11px] text-muted">
           Belum ada tembok atau pintu tambahan. Pilih preset di atas untuk membentuk ruangan venue.
         </div>
 
         <div
           v-for="s in structures"
           :key="s.id"
-          class="rounded-xl border-2 border-licorice bg-marshmallow p-3 shadow-[2px_2px_0px_#7F1125] space-y-2"
+          class="space-y-2 rounded-[3px] bg-champagne/50 p-3"
         >
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="rounded bg-strawberry/70 px-1.5 py-0.5 text-[9px] font-bold uppercase border border-licorice/30">
+            <div class="flex min-w-0 items-center gap-1.5">
+              <span class="rounded-[2px] bg-ivory px-1.5 py-0.5 text-[9px] font-semibold uppercase text-burgundy">
                 {{ labelTipe(s.tipe) }}
               </span>
-              <span class="font-heading font-bold text-licorice truncate">{{ s.label }}</span>
+              <span class="font-heading truncate font-bold text-burgundy">{{ s.label }}</span>
             </div>
             <button
               type="button"
-              class="text-cherry hover:scale-110 transition-transform"
+              class="text-crimson transition-transform hover:scale-110"
               title="Hapus struktur"
               @click="hapusStruktur(s)"
             >
@@ -181,44 +181,44 @@ function labelTipe(tipe) {
 
           <div class="grid grid-cols-2 gap-1.5 text-[10px]">
             <label class="block">
-              <span class="text-muted font-semibold">X (cm)</span>
+              <span class="font-medium text-muted">X (cm)</span>
               <input
                 type="number"
                 step="10"
                 :value="Math.round(s.posisi_x)"
-                class="ws-input mt-0.5 py-1 text-[11px] font-bold"
+                class="ws-input mt-0.5 py-1 text-[11px] font-semibold"
                 @change="ubahStruktur(s, { posisi_x: Number($event.target.value) })"
               />
             </label>
             <label class="block">
-              <span class="text-muted font-semibold">Y (cm)</span>
+              <span class="font-medium text-muted">Y (cm)</span>
               <input
                 type="number"
                 step="10"
                 :value="Math.round(s.posisi_y)"
-                class="ws-input mt-0.5 py-1 text-[11px] font-bold"
+                class="ws-input mt-0.5 py-1 text-[11px] font-semibold"
                 @change="ubahStruktur(s, { posisi_y: Number($event.target.value) })"
               />
             </label>
             <label class="block">
-              <span class="text-muted font-semibold">Panjang (cm)</span>
+              <span class="font-medium text-muted">Panjang (cm)</span>
               <input
                 type="number"
                 min="40"
                 step="10"
                 :value="Math.round(s.panjang)"
-                class="ws-input mt-0.5 py-1 text-[11px] font-bold"
+                class="ws-input mt-0.5 py-1 text-[11px] font-semibold"
                 @change="ubahStruktur(s, { panjang: Math.max(40, Number($event.target.value)) })"
               />
             </label>
             <label class="block">
-              <span class="text-muted font-semibold">Tinggi (cm)</span>
+              <span class="font-medium text-muted">Tinggi (cm)</span>
               <input
                 type="number"
                 min="50"
                 step="10"
                 :value="Math.round(s.tinggi)"
-                class="ws-input mt-0.5 py-1 text-[11px] font-bold"
+                class="ws-input mt-0.5 py-1 text-[11px] font-semibold"
                 @change="ubahStruktur(s, { tinggi: Math.max(50, Number($event.target.value)) })"
               />
             </label>
@@ -228,18 +228,18 @@ function labelTipe(tipe) {
             <div class="flex items-center gap-1">
               <button
                 type="button"
-                class="ws-btn-paper px-2 py-0.5 text-[10px] font-bold"
+                class="ws-btn-paper px-2 py-0.5 text-[10px]"
                 @click="ubahStruktur(s, { rotasi: (Number(s.rotasi || 0) + 90) % 360 })"
               >
-                <i class="fa-solid fa-rotate-right mr-1 text-cherry"></i>{{ Math.round(s.rotasi || 0) }}°
+                <i class="fa-solid fa-rotate-right mr-1 text-crimson"></i>{{ Math.round(s.rotasi || 0) }}°
               </button>
             </div>
-            <label class="flex items-center gap-1 text-[10px] text-muted font-semibold">
+            <label class="flex items-center gap-1 text-[10px] font-medium text-muted">
               <span>Warna</span>
               <input
                 type="color"
                 :value="s.warna || '#EFE7DD'"
-                class="h-6 w-7 cursor-pointer rounded border border-licorice bg-paper"
+                class="h-6 w-7 cursor-pointer rounded-[2px] border border-burgundy/25 bg-ivory"
                 @change="ubahStruktur(s, { warna: $event.target.value })"
               />
             </label>

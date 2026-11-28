@@ -1,7 +1,6 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useAuthStore } from '../stores/auth'
-import VintageOrnament from './VintageOrnament.vue'
 
 const props = defineProps({
   tampil: { type: Boolean, default: false },
@@ -55,7 +54,6 @@ watch(
       namaModel.value = ''
 
       if (item) {
-        // Mode Edit
         form.value = {
           nama_dekorasi: item.nama_dekorasi || '',
           kategori: item.kategori || '',
@@ -78,7 +76,6 @@ watch(
           namaModel.value = item.model_3d.split('/').pop()
         }
       } else {
-        // Mode Tambah
         form.value = {
           nama_dekorasi: '',
           kategori: '',
@@ -134,7 +131,6 @@ function onPilihModel(e) {
 async function simpan() {
   errorForm.value = ''
 
-  // Validasi data wajib
   if (!form.value.nama_dekorasi.trim()) {
     errorForm.value = 'Nama dekorasi wajib diisi.'
     return
@@ -207,36 +203,41 @@ async function simpan() {
   <Teleport to="body">
     <div
       v-if="tampil"
-      class="fixed inset-0 z-[60] flex items-center justify-center bg-licorice/55 p-4 backdrop-blur-[2px]"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-[2px]"
       @click.self="$emit('tutup')"
     >
-      <div class="ws-paper-card max-h-[92vh] w-full max-w-xl overflow-y-auto bg-marshmallow">
-        <!-- Modal Header Ribbon -->
-        <div class="bg-stripes-pink flex items-center justify-between border-b-2 border-licorice px-6 py-3.5">
+      <div class="ws-paper-card max-h-[92vh] w-full max-w-xl overflow-y-auto">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between border-b border-burgundy/15 bg-burgundy-deep px-6 py-4 text-ivory">
           <div>
-            <h2 class="font-heading text-2xl font-bold text-licorice sm:text-3xl">
+            <h2 class="font-heading text-xl font-bold text-ivory sm:text-2xl">
               {{ adalahEdit ? 'Edit Dekorasi' : 'Tambah Dekorasi Baru' }}
             </h2>
-            <p class="text-xs text-cherry font-medium">
+            <p class="mt-0.5 text-xs text-ivory/70">
               {{ adalahEdit ? 'Perbarui informasi dekorasi pribadi Anda' : 'Otomatis berstatus Private di Katalog Saya' }}
             </p>
           </div>
-          <VintageOrnament variant="flower" warna="cherry" class="h-8 w-8 hidden sm:block" />
+          <button
+            type="button"
+            class="flex h-8 w-8 items-center justify-center rounded-[3px] border border-ivory/25 text-ivory hover:bg-burgundy-soft"
+            aria-label="Tutup modal"
+            @click="$emit('tutup')"
+          >
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
         </div>
 
         <form class="space-y-4 p-6" @submit.prevent="simpan">
-          <!-- Error Alert Banner -->
           <p
             v-if="errorForm"
-            class="rounded-xl border-2 border-licorice bg-strawberry/80 px-4 py-2.5 text-xs font-semibold text-cherry shadow-sm"
+            class="rounded-[3px] bg-crimson/10 px-4 py-2.5 text-xs font-medium text-crimson"
           >
             <i class="fa-solid fa-circle-exclamation mr-1.5"></i>{{ errorForm }}
           </p>
 
-          <!-- Nama Dekorasi -->
           <div>
-            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-licorice">
-              Nama Dekorasi <span class="text-cherry">*</span>
+            <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
+              Nama Dekorasi <span class="text-crimson">*</span>
             </label>
             <input
               v-model="form.nama_dekorasi"
@@ -247,11 +248,10 @@ async function simpan() {
             />
           </div>
 
-          <!-- Kategori & Harga Grid -->
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-licorice">
-                Kategori <span class="text-cherry">*</span>
+              <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
+                Kategori <span class="text-crimson">*</span>
               </label>
               <div class="relative">
                 <input
@@ -269,8 +269,8 @@ async function simpan() {
             </div>
 
             <div>
-              <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-licorice">
-                Harga Estimasi (Rp) <span class="text-cherry">*</span>
+              <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
+                Harga Estimasi (Rp) <span class="text-crimson">*</span>
               </label>
               <input
                 v-model="form.harga"
@@ -284,12 +284,11 @@ async function simpan() {
             </div>
           </div>
 
-          <!-- Dimensi: Panjang, Lebar, Tinggi -->
           <div>
-            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-licorice">
-              Ukuran / Dimensi (cm) <span class="text-cherry">*</span>
+            <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
+              Ukuran / Dimensi (cm) <span class="text-crimson">*</span>
             </label>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-3 gap-2.5">
               <div>
                 <input
                   v-model="form.panjang"
@@ -300,7 +299,7 @@ async function simpan() {
                   placeholder="Panjang (cm)"
                   class="ws-input text-center text-xs"
                 />
-                <span class="mt-1 block text-center text-[0.6875rem] text-muted font-bold">Panjang</span>
+                <span class="mt-1 block text-center text-[0.68rem] font-medium text-muted">Panjang</span>
               </div>
               <div>
                 <input
@@ -312,7 +311,7 @@ async function simpan() {
                   placeholder="Lebar (cm)"
                   class="ws-input text-center text-xs"
                 />
-                <span class="mt-1 block text-center text-[0.6875rem] text-muted font-bold">Lebar</span>
+                <span class="mt-1 block text-center text-[0.68rem] font-medium text-muted">Lebar</span>
               </div>
               <div>
                 <input
@@ -324,20 +323,19 @@ async function simpan() {
                   placeholder="Tinggi (cm)"
                   class="ws-input text-center text-xs"
                 />
-                <span class="mt-1 block text-center text-[0.6875rem] text-muted font-bold">Tinggi</span>
+                <span class="mt-1 block text-center text-[0.68rem] font-medium text-muted">Tinggi</span>
               </div>
             </div>
           </div>
 
-          <!-- Upload Gambar Dekorasi -->
           <div>
-            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-licorice">
+            <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
               Foto / Gambar Dekorasi
             </label>
             <div class="flex items-center gap-3">
               <div
                 v-if="previewGambar"
-                class="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-xl border-2 border-licorice bg-paper shadow-sm"
+                class="relative h-18 w-18 flex-shrink-0 overflow-hidden rounded-[3px] bg-champagne"
               >
                 <img :src="previewGambar" alt="Preview" class="h-full w-full object-cover" />
               </div>
@@ -345,7 +343,7 @@ async function simpan() {
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  class="text-xs file:mr-2.5 file:rounded-lg file:border file:border-licorice file:bg-paper file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-licorice hover:file:bg-strawberry cursor-pointer"
+                  class="cursor-pointer text-xs file:mr-2.5 file:rounded-[3px] file:border file:border-burgundy/30 file:bg-champagne file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-burgundy hover:file:bg-burgundy hover:file:text-ivory"
                   @change="onPilihGambar"
                 />
                 <p class="mt-1 text-xs text-muted">Format: PNG, JPG, WebP. Maksimal 50 MB.</p>
@@ -353,31 +351,29 @@ async function simpan() {
             </div>
           </div>
 
-          <!-- Upload Model 3D (Opsional) -->
           <div>
-            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-licorice">
+            <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
               File Model 3D (Opsional)
             </label>
-            <div class="rounded-xl border border-dashed border-licorice/40 bg-paper p-3 text-xs">
+            <div class="rounded-[3px] bg-champagne/55 p-3 text-xs">
               <div class="flex items-center gap-2">
-                <i class="fa-solid fa-cube text-cherry text-base"></i>
+                <i class="fa-solid fa-cube text-base text-crimson"></i>
                 <input
                   type="file"
                   accept=".glb,.gltf,.obj,.dae,.skp"
-                  class="flex-1 text-xs file:mr-2 file:rounded-lg file:border file:border-licorice file:bg-marshmallow file:px-2.5 file:py-1 file:text-xs file:font-bold file:text-licorice cursor-pointer"
+                  class="flex-1 cursor-pointer text-xs file:mr-2 file:rounded-[3px] file:border file:border-burgundy/30 file:bg-ivory file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-burgundy"
                   @change="onPilihModel"
                 />
               </div>
-              <p v-if="namaModel" class="mt-1.5 font-bold text-licorice">
-                <i class="fa-solid fa-circle-check text-apple mr-1"></i>File: {{ namaModel }}
+              <p v-if="namaModel" class="mt-1.5 font-semibold text-burgundy">
+                <i class="fa-solid fa-circle-check mr-1 text-crimson"></i>File: {{ namaModel }}
               </p>
               <p class="mt-1 text-xs text-muted">Format: .glb, .gltf, .obj, atau .dae (ekspor SketchUp). Maksimal 50 MB.</p>
             </div>
           </div>
 
-          <!-- Deskripsi -->
           <div>
-            <label class="mb-1 block text-xs font-bold uppercase tracking-wider text-licorice">
+            <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
               Deskripsi Dekorasi (Opsional)
             </label>
             <textarea
@@ -388,11 +384,10 @@ async function simpan() {
             ></textarea>
           </div>
 
-          <!-- Action Buttons -->
-          <div class="mt-6 flex items-center justify-end gap-2.5 border-t border-dashed border-licorice/30 pt-4">
+          <div class="mt-6 flex items-center justify-end gap-2.5 border-t border-burgundy/12 pt-4">
             <button
               type="button"
-              class="ws-btn-paper px-5 py-2.5 text-xs font-bold uppercase tracking-wider"
+              class="ws-btn-paper px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
               @click="$emit('tutup')"
             >
               Batal
@@ -400,7 +395,7 @@ async function simpan() {
             <button
               type="submit"
               :disabled="menyimpan"
-              class="ws-btn-cherry px-6 py-2.5 text-xs font-bold uppercase tracking-wider shadow-sm disabled:opacity-60"
+              class="ws-btn-cherry px-6 py-2.5 text-xs uppercase tracking-[0.08em] disabled:opacity-60"
             >
               <i v-if="menyimpan" class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>
               <i v-else class="fa-solid fa-floppy-disk mr-1.5"></i>

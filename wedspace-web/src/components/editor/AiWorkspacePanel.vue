@@ -65,15 +65,15 @@ async function kirimPrompt(teksOpsional = null) {
 </script>
 
 <template>
-  <aside class="ws-paper-card flex h-full flex-col overflow-hidden border-2 border-licorice bg-paper shadow-md">
-    <div class="bg-stripes-pink flex items-center justify-between border-b-2 border-licorice px-4 py-2.5">
+  <aside class="flex h-full flex-col overflow-hidden bg-ivory text-ink">
+    <div class="flex items-center justify-between border-b border-burgundy/15 bg-burgundy-deep px-4 py-2.5 text-ivory">
       <div class="flex items-center gap-2">
-        <i class="fa-solid fa-wand-magic-sparkles text-cherry text-xs"></i>
-        <span class="ws-eyebrow">AI Workspace {{ mode.toUpperCase() }}</span>
+        <i class="fa-solid fa-wand-magic-sparkles text-xs text-ivory/80"></i>
+        <span class="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ivory">AI Workspace {{ mode.toUpperCase() }}</span>
       </div>
       <button
         type="button"
-        class="flex h-6 w-6 items-center justify-center rounded-md border border-licorice/40 bg-marshmallow text-xs"
+        class="flex h-6 w-6 items-center justify-center rounded-[2px] border border-ivory/25 text-xs text-ivory hover:bg-burgundy-soft"
         title="Tutup AI Assistant"
         @click="$emit('tutup')"
       >
@@ -81,13 +81,13 @@ async function kirimPrompt(teksOpsional = null) {
       </button>
     </div>
 
-    <div class="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
-      <div class="rounded-xl border border-licorice/30 bg-violet/20 p-3 text-xs leading-relaxed text-licorice">
-        <strong class="text-cherry">AI Penambah Aset & Struktur:</strong> Ketik kebutuhan dekorasi, tembok, atau pintu. AI akan memilih dari katalog WedSpace atau membuat aset custom baru ke <em>Katalog Saya</em> lalu menempatkannya ke denah.
+    <div class="flex-1 space-y-4 overflow-y-auto p-3.5 text-xs">
+      <div class="rounded-[3px] bg-champagne/60 p-3 text-xs leading-relaxed text-ink">
+        <strong class="font-semibold text-crimson">AI Penambah Aset &amp; Struktur:</strong> Ketik kebutuhan dekorasi, tembok, atau pintu. AI akan memilih dari katalog WedSpace atau membuat aset custom baru ke <em>Katalog Saya</em> lalu menempatkannya ke denah.
       </div>
 
       <form class="space-y-2.5" @submit.prevent="kirimPrompt()">
-        <p v-if="error" class="rounded-lg border border-cherry bg-strawberry/70 px-2.5 py-1.5 text-xs font-semibold text-cherry">
+        <p v-if="error" class="rounded-[2px] bg-crimson/10 px-2.5 py-1.5 text-xs font-medium text-crimson">
           {{ error }}
         </p>
 
@@ -99,15 +99,15 @@ async function kirimPrompt(teksOpsional = null) {
           :disabled="sibuk"
         ></textarea>
 
-        <label class="flex items-center gap-2 text-xs font-semibold text-licorice cursor-pointer">
-          <input v-model="allowCustom" type="checkbox" class="accent-cherry" />
+        <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-burgundy">
+          <input v-model="allowCustom" type="checkbox" class="accent-crimson" />
           <span>Izinkan AI membuat aset custom ke Katalog Saya jika belum ada</span>
         </label>
 
         <button
           type="submit"
           :disabled="sibuk"
-          class="ws-btn-cherry w-full py-2 text-xs font-bold uppercase tracking-wider disabled:opacity-60"
+          class="ws-btn-cherry w-full py-2 text-xs uppercase tracking-[0.08em] disabled:opacity-60"
         >
           <i v-if="sibuk" class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>
           <i v-else class="fa-solid fa-sparkles mr-1.5"></i>
@@ -117,14 +117,14 @@ async function kirimPrompt(teksOpsional = null) {
 
       <!-- Prompt Cepat -->
       <div class="space-y-1.5">
-        <p class="text-[0.6875rem] font-bold uppercase tracking-wider text-muted">Contoh Perintah Cepat</p>
+        <p class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted">Contoh Perintah Cepat</p>
         <div class="flex flex-wrap gap-1.5">
           <button
             v-for="c in contohPrompt"
             :key="c"
             type="button"
             :disabled="sibuk"
-            class="rounded-lg border border-licorice/40 bg-marshmallow px-2 py-1 text-left text-[0.6875rem] font-semibold text-licorice hover:bg-strawberry/60 transition-colors disabled:opacity-50"
+            class="rounded-[2px] bg-champagne/55 px-2.5 py-1 text-left text-[0.6875rem] font-medium text-burgundy transition-colors hover:bg-champagne disabled:opacity-50"
             @click="kirimPrompt(c)"
           >
             {{ c }}
@@ -133,22 +133,22 @@ async function kirimPrompt(teksOpsional = null) {
       </div>
 
       <!-- Riwayat Aksi AI -->
-      <div v-if="riwayat.length > 0" class="space-y-2 border-t border-dashed border-licorice/30 pt-3">
-        <p class="text-[0.6875rem] font-bold uppercase tracking-wider text-muted">Aksi AI Terbaru</p>
+      <div v-if="riwayat.length > 0" class="space-y-2 border-t border-burgundy/15 pt-3">
+        <p class="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-muted">Aksi AI Terbaru</p>
         <div
           v-for="r in riwayat"
           :key="r.id"
-          class="rounded-xl border-2 border-licorice bg-marshmallow p-3 shadow-[2px_2px_0px_#7F1125] space-y-1.5"
+          class="space-y-1.5 rounded-[3px] bg-champagne/50 p-3"
         >
-          <p class="font-bold text-licorice">“{{ r.prompt }}”</p>
+          <p class="font-semibold text-burgundy">“{{ r.prompt }}”</p>
           <p class="text-xs text-muted">{{ r.ringkasan }}</p>
           <ul v-if="r.aksi.length" class="space-y-1 pt-1">
             <li
               v-for="(a, idx) in r.aksi"
               :key="idx"
-              class="rounded bg-paper px-2 py-1 border border-licorice/20 text-[0.6875rem]"
+              class="rounded-[2px] bg-ivory px-2 py-1 text-[0.6875rem]"
             >
-              <span class="font-bold text-cherry">
+              <span class="font-semibold text-crimson">
                 {{
                   a.jenis === 'create_and_add'
                     ? '[Custom Baru]'
@@ -157,7 +157,7 @@ async function kirimPrompt(teksOpsional = null) {
                     : '[Katalog]'
                 }}
               </span>
-              <span class="font-bold text-licorice ml-1">{{ a.nama }}</span>
+              <span class="ml-1 font-semibold text-burgundy">{{ a.nama }}</span>
               <span v-if="a.jumlah > 1" class="text-muted"> (×{{ a.jumlah }})</span>
             </li>
           </ul>

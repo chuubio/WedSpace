@@ -2,7 +2,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useSubscriptionStore } from '../stores/subscription'
 import ConfirmModal from '../components/ConfirmModal.vue'
-import VintageOrnament from '../components/VintageOrnament.vue'
 
 const sub = useSubscriptionStore()
 
@@ -125,24 +124,19 @@ onMounted(muat)
 
 <template>
   <section class="mx-auto max-w-4xl space-y-6">
-    <!-- Editorial Header with Ribbon & Sticker -->
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <span class="ws-badge-sticker bg-violet text-licorice">
-          <i class="fa-solid fa-crown text-cherry"></i> WedSpace Club
-        </span>
-        <h1 class="font-heading mt-2 text-4xl font-bold text-licorice md:text-5xl">Paket Langganan</h1>
-        <p class="mt-1.5 text-sm text-muted">
-          Paket menentukan batas penggunaan fitur WedSpace. Paket berbeda dari role akun (WO/Admin).
-        </p>
-      </div>
-      <VintageOrnament variant="oval-sticker" label="vip planner club!" warna="peach" class="-rotate-3" />
+    <!-- Editorial Header on Deep Maroon -->
+    <div class="border-b border-ivory/15 pb-5">
+      <p class="mr-rule-label text-ivory/65">Keanggotaan WedSpace</p>
+      <h1 class="font-heading mt-3 text-3xl font-black tracking-tight text-ivory md:text-4xl">Paket Langganan</h1>
+      <p class="mt-1.5 text-sm text-ivory/75">
+        Paket menentukan batas penggunaan fitur WedSpace. Paket berbeda dari role akun (WO/Admin).
+      </p>
     </div>
 
-    <p v-if="pesan" class="rounded-xl border-2 border-licorice bg-apple/45 px-4 py-3 text-sm font-semibold text-licorice">
+    <p v-if="pesan" class="rounded-[3px] bg-burgundy-deep px-4 py-3 text-sm font-medium text-ivory">
       <i class="fa-solid fa-check mr-1.5"></i>{{ pesan }}
     </p>
-    <p v-if="galat" class="rounded-xl border-2 border-licorice bg-strawberry/75 px-4 py-3 text-sm font-semibold text-cherry">
+    <p v-if="galat" class="rounded-[3px] bg-crimson/90 px-4 py-3 text-sm font-medium text-ivory">
       <i class="fa-solid fa-circle-exclamation mr-1.5"></i>{{ galat }}
     </p>
 
@@ -151,34 +145,31 @@ onMounted(muat)
     </p>
 
     <template v-else-if="sub.ringkasan">
-      <!-- Kartu paket aktif: Nectar Club Scalloped / Ticket Showcase -->
-      <div class="ws-paper-card overflow-hidden bg-marshmallow">
-        <div
-          :class="[
-            'flex flex-wrap items-center justify-between gap-2 border-b-2 border-licorice px-6 py-3',
-            sub.adalahPremium ? 'bg-violet' : 'bg-stripes-pink',
-          ]"
-        >
-          <span class="ws-eyebrow">TIKET KEANGGOTAAN AKTIF</span>
-          <VintageOrnament variant="ticket-stamp" :label="`Plan: ${sub.namaPaket}`" />
+      <!-- Kartu Paket Aktif -->
+      <div class="ws-paper-card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-burgundy/15 bg-burgundy-deep px-6 py-3.5 text-ivory">
+          <span class="text-[0.68rem] font-medium uppercase tracking-[0.18em] text-ivory/75">Status Keanggotaan Aktif</span>
+          <span class="rounded-[2px] bg-crimson px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-ivory">
+            Plan: {{ sub.namaPaket }}
+          </span>
         </div>
 
-        <div class="flex flex-wrap items-start justify-between gap-6 p-6 md:p-8">
+        <div class="flex flex-wrap items-start justify-between gap-6 p-6 md:p-7">
           <div>
-            <p class="ws-eyebrow text-muted">Paket kamu saat ini</p>
+            <p class="ws-eyebrow !text-muted">Paket Anda Saat Ini</p>
             <div class="mt-2 flex flex-wrap items-center gap-3">
-              <span class="font-heading text-5xl font-bold text-licorice">{{ sub.namaPaket }}</span>
+              <span class="font-heading text-4xl font-black tracking-tight text-burgundy">{{ sub.namaPaket }}</span>
               <span
                 v-if="sub.adalahPremium"
-                class="ws-badge-sticker bg-strawberry text-licorice"
+                class="rounded-[2px] bg-crimson px-2.5 py-0.5 text-[0.68rem] font-semibold uppercase tracking-wider text-ivory"
               >
-                <i class="fa-solid fa-star text-cherry"></i> Aktif
+                <i class="fa-solid fa-crown mr-1"></i>Aktif
               </span>
               <span
                 v-else-if="sub.adalahAdmin"
-                class="ws-badge-sticker bg-peach text-licorice"
+                class="rounded-[2px] bg-champagne px-2.5 py-0.5 text-[0.68rem] font-semibold uppercase tracking-wider text-burgundy"
               >
-                Tanpa batasan
+                Tanpa Batasan
               </span>
             </div>
             <p class="mt-2.5 max-w-md text-sm leading-relaxed text-muted">
@@ -194,18 +185,20 @@ onMounted(muat)
             </p>
           </div>
 
-          <div class="flex flex-col items-stretch gap-2.5">
+          <div class="flex flex-col items-stretch gap-2">
             <button
               v-if="!sub.adalahPremium && !sub.adalahAdmin"
-              class="ws-btn-cherry px-6 py-3 disabled:opacity-60"
+              type="button"
+              class="ws-btn-cherry px-6 py-2.5 disabled:opacity-60"
               :disabled="memproses"
               @click="modalUpgrade = true"
             >
-              <i class="fa-solid fa-crown mr-2"></i>Upgrade ke Premium
+              <i class="fa-solid fa-crown mr-2 text-xs"></i>Upgrade ke Premium
             </button>
             <button
               v-else-if="sub.adalahPremium"
-              class="ws-btn-paper px-6 py-3 disabled:opacity-60"
+              type="button"
+              class="ws-btn-paper px-6 py-2.5 disabled:opacity-60"
               :disabled="memproses"
               @click="modalBatal = true"
             >
@@ -214,45 +207,45 @@ onMounted(muat)
             <RouterLink
               v-if="!sub.adalahAdmin"
               to="/proyek"
-              class="ws-btn-violet px-6 py-2.5 text-center"
+              class="ws-btn-violet px-6 py-2 text-center"
             >
               Ke Proyek Saya
             </RouterLink>
           </div>
         </div>
 
-        <dl class="divide-y divide-dashed divide-licorice/30 border-t-2 border-licorice bg-paper">
+        <dl class="divide-y divide-burgundy/10 border-t border-burgundy/12 bg-champagne/45">
           <div v-for="baris in ringkasanPaket" :key="baris.label" class="flex items-center justify-between gap-3 px-6 py-3.5">
             <dt class="text-sm font-medium text-muted">{{ baris.label }}</dt>
-            <dd class="text-right text-sm font-bold text-licorice">{{ baris.nilai }}</dd>
+            <dd class="text-right text-sm font-bold text-burgundy">{{ baris.nilai }}</dd>
           </div>
-          <div v-if="sub.adalahPremium" class="flex items-center justify-between gap-3 bg-strawberry/35 px-6 py-3.5">
+          <div v-if="sub.adalahPremium" class="flex items-center justify-between gap-3 bg-champagne px-6 py-3.5">
             <dt class="text-sm font-medium text-muted">Berlaku sampai</dt>
-            <dd class="text-right text-sm font-bold text-cherry">{{ berlakuSampai }}</dd>
+            <dd class="text-right text-sm font-bold text-crimson">{{ berlakuSampai }}</dd>
           </div>
         </dl>
       </div>
 
-      <!-- Pemakaian (Ticket Cards) -->
-      <div class="grid gap-5 sm:grid-cols-2">
-        <div class="ws-ticket bg-paper p-5">
-          <div class="flex items-center justify-between border-b border-dashed border-licorice/35 pb-3">
-            <p class="ws-eyebrow text-muted">Proyek aktif</p>
-            <span class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-licorice bg-strawberry text-cherry shadow-[2px_2px_0px_#7F1125]">
-              <i class="fa-solid fa-folder-open"></i>
+      <!-- Pemakaian -->
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="ws-paper-card p-5">
+          <div class="flex items-center justify-between border-b border-burgundy/12 pb-3">
+            <p class="ws-eyebrow !text-muted">Proyek Aktif</p>
+            <span class="flex h-8 w-8 items-center justify-center rounded-[2px] bg-burgundy text-ivory">
+              <i class="fa-solid fa-folder-open text-xs"></i>
             </span>
           </div>
-          <p class="font-heading mt-3 text-4xl font-bold text-licorice">
+          <p class="font-heading mt-3.5 text-4xl font-black leading-none text-burgundy">
             {{ proyekAktif }}
-            <span class="font-sans text-sm font-semibold text-muted">/ {{ labelMaksProyek }}</span>
+            <span class="font-sans text-sm font-medium text-muted">/ {{ labelMaksProyek }}</span>
           </p>
-          <div class="mt-3 h-3 overflow-hidden rounded-full border border-licorice bg-marshmallow">
+          <div class="mt-3.5 h-2 overflow-hidden rounded-[2px] bg-champagne">
             <div
-              :class="['h-full rounded-full', sub.proyekPenuh ? 'bg-cherry' : 'bg-violet']"
+              :class="['h-full transition-all duration-300', sub.proyekPenuh ? 'bg-crimson' : 'bg-burgundy']"
               :style="{ width: `${persenProyek}%` }"
             ></div>
           </div>
-          <p v-if="sub.proyekPenuh" class="mt-2 text-xs font-bold text-cherry">
+          <p v-if="sub.proyekPenuh" class="mt-2 text-xs font-semibold text-crimson">
             Batas proyek paket Free sudah tercapai.
           </p>
           <p v-else-if="maksProyek !== null" class="mt-2 text-xs text-muted">
@@ -260,16 +253,16 @@ onMounted(muat)
           </p>
         </div>
 
-        <div class="ws-ticket bg-paper p-5">
-          <div class="flex items-center justify-between border-b border-dashed border-licorice/35 pb-3">
-            <p class="ws-eyebrow text-muted">AI rekomendasi ({{ jendelaKuota }} hari terakhir)</p>
-            <span class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-licorice bg-violet text-licorice shadow-[2px_2px_0px_#7F1125]">
-              <i class="fa-solid fa-wand-magic-sparkles text-cherry"></i>
+        <div class="ws-paper-card p-5">
+          <div class="flex items-center justify-between border-b border-burgundy/12 pb-3">
+            <p class="ws-eyebrow !text-muted">AI Rekomendasi ({{ jendelaKuota }} hari terakhir)</p>
+            <span class="flex h-8 w-8 items-center justify-center rounded-[2px] bg-burgundy text-ivory">
+              <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
             </span>
           </div>
-          <p class="font-heading mt-3 text-4xl font-bold text-licorice">
+          <p class="font-heading mt-3.5 text-4xl font-black leading-none text-burgundy">
             {{ sub.ringkasan.pemakaian?.rekomendasi_minggu_ini ?? 0 }}
-            <span class="font-sans text-sm font-semibold text-muted">pemakaian</span>
+            <span class="font-sans text-sm font-medium text-muted">pemakaian</span>
           </p>
           <p class="mt-3 text-xs text-muted">
             Kuota: {{ labelKuotaAi }} untuk setiap proyek.
@@ -277,40 +270,40 @@ onMounted(muat)
         </div>
       </div>
 
-      <!-- Perbandingan paket (Editorial Table) -->
-      <div class="ws-paper-card overflow-hidden bg-paper">
-        <div class="border-b-2 border-licorice bg-strawberry px-6 py-4">
-          <h2 class="font-heading text-2xl font-bold text-licorice">Perbandingan paket</h2>
-          <p class="text-xs font-medium text-licorice/80">Fitur dasar tetap tersedia di kedua paket.</p>
+      <!-- Perbandingan Paket -->
+      <div class="ws-paper-card overflow-hidden">
+        <div class="border-b border-burgundy/15 bg-champagne/75 px-6 py-4">
+          <h2 class="font-heading text-xl font-bold text-burgundy">Perbandingan Paket</h2>
+          <p class="mt-0.5 text-xs text-muted">Fitur dasar tetap tersedia di kedua paket.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
-              <tr class="border-b-2 border-licorice bg-licorice text-left text-xs uppercase tracking-wider text-marshmallow">
-                <th class="px-6 py-3.5 font-bold">Fitur</th>
-                <th class="px-4 py-3.5 font-bold">Free</th>
-                <th class="bg-cherry px-4 py-3.5 font-bold text-marshmallow">
-                  <i class="fa-solid fa-crown mr-1"></i>Premium
+              <tr class="border-b border-burgundy/15 bg-burgundy-deep text-left text-xs uppercase tracking-[0.12em] text-ivory">
+                <th class="px-6 py-3.5 font-semibold">Fitur</th>
+                <th class="px-4 py-3.5 font-semibold text-ivory/80">Free</th>
+                <th class="bg-crimson px-4 py-3.5 font-semibold text-ivory">
+                  <i class="fa-solid fa-crown mr-1.5 text-[0.7rem]"></i>Premium
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-licorice/20">
-              <tr v-for="baris in perbandingan" :key="baris.fitur" class="hover:bg-strawberry/20">
-                <td class="px-6 py-3.5 font-semibold text-licorice">{{ baris.fitur }}</td>
+            <tbody class="divide-y divide-burgundy/10">
+              <tr v-for="baris in perbandingan" :key="baris.fitur" class="transition-colors hover:bg-champagne/40">
+                <td class="px-6 py-3.5 font-semibold text-burgundy">{{ baris.fitur }}</td>
                 <td class="px-4 py-3.5 text-muted">{{ baris.free }}</td>
-                <td class="bg-violet/25 px-4 py-3.5 font-bold text-licorice">{{ baris.premium }}</td>
+                <td class="bg-champagne/55 px-4 py-3.5 font-semibold text-burgundy">{{ baris.premium }}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- Panel simulasi -->
-      <div class="rounded-2xl border-2 border-dashed border-licorice bg-strawberry/35 p-5">
-        <p class="text-sm font-bold text-licorice">
-          <i class="fa-solid fa-flask mr-1.5 text-cherry"></i>Mode simulasi (tanpa pembayaran)
+      <!-- Panel Simulasi -->
+      <div class="ws-surface-maroon p-5">
+        <p class="text-sm font-semibold text-ivory">
+          <i class="fa-solid fa-flask mr-2 text-ivory/75"></i>Mode simulasi (tanpa pembayaran)
         </p>
-        <p class="mt-1 text-sm leading-relaxed text-muted">
+        <p class="mt-1 text-xs leading-relaxed text-ivory/75">
           Payment gateway belum terintegrasi. Tombol di atas hanya mengubah status langganan di database
           untuk pengujian lokal, memakai durasi dari konfigurasi backend.
         </p>

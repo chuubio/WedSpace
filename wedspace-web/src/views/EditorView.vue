@@ -655,23 +655,23 @@ onUnmounted(() => {
   >
     <!-- Loading Screen -->
     <div v-if="memuat" class="flex h-full w-full items-center justify-center p-8 text-center">
-      <div class="rounded-2xl border border-white/80 bg-[#F7F7F8]/95 px-8 py-6 shadow-[0_8px_28px_rgba(15,23,42,0.10)] backdrop-blur-md">
-        <i class="fa-solid fa-circle-notch fa-spin text-3xl text-[#CF2C2F]"></i>
-        <p class="mt-3 text-base font-semibold text-slate-800">Menyiapkan Workspace 2D…</p>
-        <p class="mt-1 text-xs text-slate-500">Memuat denah venue dan tata letak dekorasi tersimpan.</p>
+      <div class="rounded-[4px] bg-ivory/95 px-8 py-6 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
+        <i class="fa-solid fa-circle-notch fa-spin text-3xl text-[#7E131D]"></i>
+        <p class="mt-3 text-base font-semibold text-burgundy">Menyiapkan Workspace 2D…</p>
+        <p class="mt-1 text-xs text-muted">Memuat denah venue dan tata letak dekorasi tersimpan.</p>
       </div>
     </div>
 
     <!-- Error State: 404 / 403 / 401 / 500 -->
     <div v-else-if="error" class="flex h-full w-full items-center justify-center p-6 text-center">
-      <div class="max-w-md rounded-2xl border border-slate-200/80 bg-white/95 p-8 shadow-[0_8px_28px_rgba(15,23,42,0.09)] backdrop-blur-md">
+      <div class="max-w-md rounded-[4px] bg-ivory/95 p-8 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
         <i
           :class="[
-            'fa-solid text-3xl text-[#CF2C2F]',
+            'fa-solid text-3xl text-[#7E131D]',
             errorStatus === 404 ? 'fa-compass-drafting' : errorStatus === 403 ? 'fa-shield-halved' : errorStatus === 401 ? 'fa-right-to-bracket' : 'fa-circle-exclamation',
           ]"
         ></i>
-        <h2 class="mt-4 text-xl font-bold text-slate-900">
+        <h2 class="font-heading mt-4 text-xl font-bold text-burgundy">
           {{
             errorStatus === 404
               ? 'Rancangan Tidak Ditemukan'
@@ -682,22 +682,22 @@ onUnmounted(() => {
               : 'Gagal Memuat Rancangan'
           }}
         </h2>
-        <p class="mt-2 text-xs text-slate-500 leading-relaxed">{{ error }}</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted">{{ error }}</p>
         <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <RouterLink v-if="errorStatus === 404" to="/proyek" class="rounded-xl bg-[#CF2C2F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B82225]">
+          <RouterLink v-if="errorStatus === 404" to="/proyek" class="ws-btn-cherry px-4 py-2 text-xs">
             Lihat Daftar Proyek
           </RouterLink>
-          <RouterLink v-else-if="errorStatus === 403" to="/dashboard" class="rounded-xl bg-[#CF2C2F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B82225]">
+          <RouterLink v-else-if="errorStatus === 403" to="/dashboard" class="ws-btn-cherry px-4 py-2 text-xs">
             Kembali ke Dashboard
           </RouterLink>
-          <RouterLink v-else-if="errorStatus === 401" :to="{ path: '/login', query: { dari: route.fullPath } }" class="rounded-xl bg-[#CF2C2F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B82225]">
+          <RouterLink v-else-if="errorStatus === 401" :to="{ path: '/login', query: { dari: route.fullPath } }" class="ws-btn-cherry px-4 py-2 text-xs">
             Login Kembali
           </RouterLink>
           <template v-else>
-            <button type="button" class="rounded-xl bg-[#CF2C2F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B82225]" @click="muatRancangan">
+            <button type="button" class="ws-btn-cherry px-4 py-2 text-xs" @click="muatRancangan">
               Coba Lagi
             </button>
-            <RouterLink to="/proyek" class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700">
+            <RouterLink to="/proyek" class="ws-btn-paper px-4 py-2 text-xs">
               Daftar Proyek
             </RouterLink>
           </template>
@@ -707,13 +707,13 @@ onUnmounted(() => {
 
     <!-- Error State: Venue Dimensions Invalid -->
     <div v-else-if="!ukuranValid" class="flex h-full w-full items-center justify-center p-6 text-center">
-      <div class="max-w-md rounded-2xl border border-slate-200/80 bg-white/95 p-8 shadow-[0_8px_28px_rgba(15,23,42,0.09)] backdrop-blur-md">
-        <i class="fa-solid fa-ruler-combined text-3xl text-[#CF2C2F]"></i>
-        <h2 class="mt-4 text-xl font-bold text-slate-900">Ukuran Venue Belum Lengkap</h2>
-        <p class="mt-2 text-xs text-slate-500 leading-relaxed">
+      <div class="max-w-md rounded-[4px] bg-ivory/95 p-8 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
+        <i class="fa-solid fa-ruler-combined text-3xl text-[#7E131D]"></i>
+        <h2 class="font-heading mt-4 text-xl font-bold text-burgundy">Ukuran Venue Belum Lengkap</h2>
+        <p class="mt-2 text-xs leading-relaxed text-muted">
           Proyek ini belum memiliki panjang dan lebar venue yang valid. Lengkapi ukuran venue agar proporsi denah 2D akurat.
         </p>
-        <RouterLink v-if="proyek?.id" :to="`/proyek/${proyek.id}/edit`" class="mt-6 inline-block rounded-xl bg-[#CF2C2F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B82225]">
+        <RouterLink v-if="proyek?.id" :to="`/proyek/${proyek.id}/edit`" class="ws-btn-cherry mt-6 inline-flex px-4 py-2 text-xs">
           Lengkapi Ukuran Venue
         </RouterLink>
       </div>
@@ -776,28 +776,28 @@ onUnmounted(() => {
       <!-- Floating Banners -->
       <div
         v-if="pesanSukses"
-        class="pointer-events-auto flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/95 px-4 py-1.5 text-xs font-medium text-emerald-700 shadow-[0_6px_20px_rgba(15,23,42,0.08)] backdrop-blur-md"
+        class="pointer-events-auto flex items-center gap-2 rounded-[3px] bg-burgundy-deep px-4 py-1.5 text-xs font-medium text-ivory shadow-[0_6px_18px_rgba(44,2,6,0.22)]"
       >
-        <i class="fa-solid fa-circle-check"></i><span>{{ pesanSukses }}</span>
+        <i class="fa-solid fa-circle-check text-ivory/80"></i><span>{{ pesanSukses }}</span>
       </div>
 
       <div
         v-if="errorSimpan && rancangan"
-        class="pointer-events-auto flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50/95 px-4 py-1.5 text-xs font-medium text-rose-700 shadow-[0_6px_20px_rgba(15,23,42,0.08)] backdrop-blur-md"
+        class="pointer-events-auto flex items-center gap-2 rounded-[3px] bg-crimson px-4 py-1.5 text-xs font-medium text-ivory shadow-[0_6px_18px_rgba(44,2,6,0.22)]"
       >
         <i class="fa-solid fa-circle-exclamation"></i><span>{{ errorSimpan }}</span>
-        <button type="button" class="ml-1 rounded-full border border-rose-300 bg-white px-2 py-0.5 text-[0.6875rem] hover:bg-rose-50 transition" @click="errorSimpan = ''">
+        <button type="button" class="ml-1 rounded-[2px] border border-ivory/35 bg-burgundy-deep/60 px-2 py-0.5 text-[0.6875rem] hover:bg-burgundy-deep transition" @click="errorSimpan = ''">
           Tutup
         </button>
       </div>
     </div>
 
-    <!-- Floating Toggle Button: Buka Panel Kiri (ikon panah saja) -->
+    <!-- Floating Toggle Button: Buka Panel Kiri -->
     <button
       v-if="!memuat && !error && ukuranValid"
       v-show="!leftPanelOpen"
       type="button"
-      class="absolute left-3.5 top-[4.625rem] z-20 flex h-10 w-10 items-center justify-center rounded-2xl border border-white/80 bg-[#F7F7F8]/95 text-slate-600 shadow-[0_6px_20px_rgba(15,23,42,0.09)] ring-1 ring-slate-200/80 backdrop-blur-md hover:bg-white hover:text-[#CF2C2F] active:scale-95 transition"
+      class="absolute left-3.5 top-[4.625rem] z-20 flex h-10 w-10 items-center justify-center rounded-[4px] bg-ivory/95 text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md hover:bg-ivory hover:text-[#7E131D] transition"
       title="Buka Panel Kiri (Aset Dekorasi)"
       aria-label="Buka Panel Kiri"
       @click="toggleLeftPanel"
@@ -818,12 +818,12 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- Floating Toggle Button: Buka Panel Kanan (ikon panah saja) -->
+    <!-- Floating Toggle Button: Buka Panel Kanan -->
     <button
       v-if="!memuat && !error && ukuranValid"
       v-show="!rightPanelOpen && !activeToolPanel"
       type="button"
-      class="absolute right-3.5 top-[4.625rem] z-20 flex h-10 w-10 items-center justify-center rounded-2xl border border-white/80 bg-[#F7F7F8]/95 text-slate-600 shadow-[0_6px_20px_rgba(15,23,42,0.09)] ring-1 ring-slate-200/80 backdrop-blur-md hover:bg-white hover:text-[#CF2C2F] active:scale-95 transition"
+      class="absolute right-3.5 top-[4.625rem] z-20 flex h-10 w-10 items-center justify-center rounded-[4px] bg-ivory/95 text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md hover:bg-ivory hover:text-[#7E131D] transition"
       title="Buka Panel Kanan (Properti & Lapisan)"
       aria-label="Buka Panel Kanan"
       @click="toggleRightPanel"
@@ -839,7 +839,7 @@ onUnmounted(() => {
     >
       <div
         v-if="activeToolPanel === 'notes' && rancangan?.id"
-        class="ws2d-drawer-themed h-full overflow-hidden rounded-2xl border border-white/80 bg-[#F7F7F8]/95 shadow-[0_8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/80 backdrop-blur-md"
+        class="ws2d-drawer-themed h-full overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
         <NotesPanel
           :design-id="rancangan.id"
@@ -853,7 +853,7 @@ onUnmounted(() => {
       </div>
       <div
         v-else-if="activeToolPanel === 'ai' && rancangan?.id"
-        class="ws2d-drawer-themed h-full overflow-hidden rounded-2xl border border-white/80 bg-[#F7F7F8]/95 shadow-[0_8px_28px_rgba(15,23,42,0.10)] ring-1 ring-slate-200/80 backdrop-blur-md"
+        class="ws2d-drawer-themed h-full overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
         <AiWorkspacePanel
           :design-id="rancangan.id"
@@ -1012,13 +1012,13 @@ onUnmounted(() => {
   color: #6EE7B7 !important;
 }
 
-.ws2d-dark header button:not(.bg-\[\#CF2C2F\]):not(.ws2d-theme-switch):hover,
-.ws2d-dark header a:not(.bg-\[\#CF2C2F\]):hover {
+.ws2d-dark header button:not(.bg-\[\#7E131D\]):not(.ws2d-theme-switch):hover,
+.ws2d-dark header a:not(.bg-\[\#7E131D\]):hover {
   background-color: #343647 !important;
-  color: #F8FAFC !important;
+  color: #FFF5E1 !important;
 }
 
-.ws2d-dark aside button:not(.bg-\[\#CF2C2F\]):hover {
+.ws2d-dark aside button:not(.bg-\[\#7E131D\]):hover {
   background-color: #343647 !important;
 }
 
@@ -1028,16 +1028,28 @@ onUnmounted(() => {
 .ws2d-dark textarea {
   background-color: #1B1C25 !important;
   border-color: rgba(92, 96, 122, 0.7) !important;
-  color: #F1F5F9 !important;
+  color: #FFF5E1 !important;
 }
 
 .ws2d-dark .ws2d-theme-switch .bg-white {
-  background-color: #FFFFFF !important;
+  background-color: #FFF5E1 !important;
 }
 
-.ws2d-dark .bg-\[\#CF2C2F\] {
-  background-color: #CF2C2F !important;
-  color: #FFFFFF !important;
+.ws2d-dark .bg-\[\#7E131D\] {
+  background-color: #7E131D !important;
+  color: #FFF5E1 !important;
+}
+
+.ws2d-dark .text-burgundy {
+  color: #FFF5E1 !important;
+}
+
+.ws2d-dark .bg-champagne,
+.ws2d-dark .bg-champagne\/55,
+.ws2d-dark .bg-champagne\/60,
+.ws2d-dark .bg-champagne\/50,
+.ws2d-dark .bg-champagne\/40 {
+  background-color: #2B1218 !important;
 }
 
 /* Tema Dark Mode Catatan WO & Asisten AI Workspace 2D (identik dengan Workspace 3D) */

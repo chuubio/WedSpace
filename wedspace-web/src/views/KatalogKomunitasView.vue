@@ -4,7 +4,6 @@ import { RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import DecorationCard from '../components/DecorationCard.vue'
 import DecorationDetailModal from '../components/DecorationDetailModal.vue'
-import VintageOrnament from '../components/VintageOrnament.vue'
 
 const auth = useAuthStore()
 const API = 'http://localhost:3000/api'
@@ -84,65 +83,48 @@ onMounted(muat)
 
 <template>
   <section class="space-y-6">
-    <!-- Header Banner & Tab Navigation -->
-    <div class="ws-paper-card bg-grid-paper overflow-hidden">
-      <!-- Ribbon Header -->
-      <div class="bg-stripes-pink flex flex-wrap items-center justify-between gap-2 border-b-2 border-licorice px-6 py-2.5">
-        <span class="ws-eyebrow">KATALOG DEKORASI PUBLIK &amp; KOMUNITAS</span>
-        <div class="flex items-center gap-1.5 text-xs font-bold text-cherry">
-          <i class="fa-solid fa-globe"></i>
-          <span>Akses Terbuka Seluruh WO</span>
-        </div>
+    <!-- Editorial Header on Deep Maroon -->
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-ivory/15 pb-5">
+      <div>
+        <p class="mr-rule-label text-ivory/65">Katalog Publik &amp; Komunitas</p>
+        <h1 class="font-heading mt-3 text-3xl font-black tracking-tight text-ivory md:text-4xl">Katalog Komunitas</h1>
+        <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-ivory/75">
+          Jelajahi dekorasi yang dibagikan oleh para Wedding Organizer dan koleksi bawaan WedSpace sebagai referensi perancangan tata ruang venue.
+        </p>
       </div>
 
-      <!-- Main Header Banner -->
-      <div class="flex flex-wrap items-center justify-between gap-4 p-6 md:p-8">
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-heading text-4xl font-bold text-licorice md:text-5xl">Katalog Komunitas</h1>
-            <VintageOrnament variant="oval-sticker" label="Public" warna="strawberry" class="-rotate-2" />
-          </div>
-          <p class="mt-2 text-sm text-muted max-w-2xl leading-relaxed">
-            Jelajahi dekorasi yang dibagikan oleh para Wedding Organizer dan katalog bawaan WedSpace. 
-            Semua item di katalog ini bersifat <strong>Public</strong> dan dapat digunakan sebagai referensi perancangan layout venue pernikahan.
-          </p>
-        </div>
+      <RouterLink
+        to="/katalog/saya"
+        class="ws-btn-cream px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
+      >
+        <i class="fa-solid fa-box-open mr-2 text-crimson"></i>Kelola Dekorasi Saya
+      </RouterLink>
+    </div>
 
-        <!-- Quick Switcher to Katalog Saya -->
-        <RouterLink
-          to="/katalog/saya"
-          class="ws-btn-paper px-5 py-3 text-xs font-bold uppercase tracking-wider shadow-sm hover:scale-[1.02] transition-transform"
-        >
-          <i class="fa-solid fa-box-open mr-2 text-cherry"></i>Kelola Dekorasi Saya
-        </RouterLink>
-      </div>
-
-      <!-- Tab Switcher Bar -->
-      <div class="flex items-center gap-2 border-t-2 border-licorice bg-marshmallow px-6 py-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-muted mr-2">Tampilan:</span>
-        <RouterLink
-          to="/katalog/saya"
-          class="rounded-lg border border-licorice/40 bg-marshmallow px-4 py-1.5 text-xs font-bold text-licorice hover:bg-paper transition-colors"
-        >
-          <i class="fa-solid fa-box-open mr-1.5 text-cherry"></i>Katalog Saya
-        </RouterLink>
-        <RouterLink
-          to="/katalog/komunitas"
-          class="rounded-lg border-2 border-licorice bg-paper px-4 py-1.5 text-xs font-bold text-cherry shadow-[2px_2px_0px_#7F1125]"
-        >
-          <i class="fa-solid fa-users-viewfinder mr-1.5"></i>Katalog Komunitas &amp; Platform ({{ totalSemua }})
-        </RouterLink>
-      </div>
+    <!-- Tab Switcher Bar on Deep Maroon -->
+    <div class="flex flex-wrap items-center gap-2">
+      <RouterLink
+        to="/katalog/saya"
+        class="rounded-[3px] bg-burgundy-deep px-4 py-2 text-xs font-medium uppercase tracking-[0.08em] text-ivory/80 transition-colors hover:bg-burgundy-soft hover:text-ivory"
+      >
+        <i class="fa-solid fa-box-open mr-1.5"></i>Katalog Saya
+      </RouterLink>
+      <RouterLink
+        to="/katalog/komunitas"
+        class="rounded-[3px] bg-ivory px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] text-burgundy"
+      >
+        <i class="fa-solid fa-users-viewfinder mr-1.5 text-crimson"></i>Katalog Komunitas &amp; Platform ({{ totalSemua }})
+      </RouterLink>
     </div>
 
     <!-- Informative Non-Marketplace Disclaimer Banner -->
-    <div class="rounded-xl border-2 border-licorice bg-paper p-4 shadow-sm flex items-start gap-3.5">
-      <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-licorice bg-strawberry text-cherry shadow-sm">
-        <i class="fa-solid fa-circle-info text-sm"></i>
-      </div>
-      <div class="text-xs text-licorice/85 leading-relaxed">
-        <strong class="font-bold text-licorice">Informasi Perancangan Venue:</strong>
-        Harga yang tercantum merupakan <em>harga referensi estimasi</em> dari penyedia/kontributor untuk keperluan kalkulasi anggaran rancangan venue. 
+    <div class="ws-surface-maroon flex items-start gap-3.5 p-4">
+      <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[2px] bg-crimson text-ivory">
+        <i class="fa-solid fa-circle-info text-xs"></i>
+      </span>
+      <div class="text-xs leading-relaxed text-ivory/80">
+        <strong class="font-semibold text-ivory">Informasi Perancangan Venue:</strong>
+        Harga yang tercantum merupakan <em>harga referensi estimasi</em> dari penyedia/kontributor untuk keperluan kalkulasi anggaran rancangan venue.
         WedSpace adalah aplikasi perancangan tata letak venue pernikahan, bukan platform e-commerce marketplace jual-beli.
       </div>
     </div>
@@ -150,61 +132,58 @@ onMounted(muat)
     <!-- Error Alert -->
     <div
       v-if="error"
-      class="flex items-center justify-between rounded-xl border-2 border-licorice bg-strawberry/80 px-5 py-3 text-sm font-bold text-cherry shadow-sm"
+      class="flex items-center justify-between rounded-[3px] bg-crimson/90 px-5 py-3 text-sm font-medium text-ivory"
     >
       <div class="flex items-center gap-2">
-        <i class="fa-solid fa-circle-exclamation text-base"></i>
+        <i class="fa-solid fa-circle-exclamation"></i>
         <span>{{ error }}</span>
       </div>
-      <button type="button" class="text-cherry/60 hover:text-cherry" @click="error = ''">
+      <button type="button" class="text-ivory/70 hover:text-ivory" @click="error = ''">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
 
-    <!-- Stats Summary Tickets -->
-    <div class="grid grid-cols-3 gap-3 sm:gap-4">
-      <div class="ws-ticket bg-paper p-4 text-center">
-        <p class="font-heading text-3xl font-bold text-licorice">{{ totalSemua }}</p>
-        <p class="ws-eyebrow mt-1 text-muted">Total Publik</p>
+    <!-- Stats Summary -->
+    <div class="grid grid-cols-3 gap-4">
+      <div class="ws-paper-card p-4 text-center">
+        <p class="font-heading text-3xl font-black text-burgundy">{{ totalSemua }}</p>
+        <p class="ws-eyebrow mt-1">Total Publik</p>
       </div>
 
-      <div class="ws-ticket bg-strawberry/35 p-4 text-center">
-        <p class="font-heading text-3xl font-bold text-cherry">{{ totalPlatform }}</p>
-        <p class="ws-eyebrow mt-1 text-cherry font-bold">
-          <i class="fa-solid fa-certificate text-[0.6875rem] mr-1"></i>Aset WedSpace
+      <div class="ws-paper-card p-4 text-center">
+        <p class="font-heading text-3xl font-black text-crimson">{{ totalPlatform }}</p>
+        <p class="ws-eyebrow mt-1 !text-crimson">
+          <i class="fa-solid fa-certificate mr-1 text-[0.65rem]"></i>Aset WedSpace
         </p>
       </div>
 
-      <div class="ws-ticket bg-violet/30 p-4 text-center">
-        <p class="font-heading text-3xl font-bold text-licorice">{{ totalKomunitas }}</p>
-        <p class="ws-eyebrow mt-1 text-licorice font-bold">
-          <i class="fa-solid fa-user-pen text-[0.6875rem] mr-1 text-cherry"></i>Dari Komunitas
+      <div class="ws-paper-card p-4 text-center">
+        <p class="font-heading text-3xl font-black text-burgundy">{{ totalKomunitas }}</p>
+        <p class="ws-eyebrow mt-1 !text-burgundy/80">
+          <i class="fa-solid fa-user-pen mr-1 text-[0.65rem] text-crimson"></i>Dari Komunitas
         </p>
       </div>
     </div>
 
     <!-- Search & Filter Bar -->
-    <div class="ws-paper-card flex flex-col gap-3 bg-paper p-4 sm:flex-row sm:items-center">
-      <!-- Search Input -->
+    <div class="ws-paper-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
       <div class="relative flex-1">
-        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"></i>
+        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-muted"></i>
         <input
           v-model="cari"
           type="search"
           placeholder="Cari nama dekorasi komunitas…"
-          class="ws-input pl-11"
+          class="ws-input pl-10"
         />
       </div>
 
-      <!-- Source Filter -->
-      <select v-model="filterSumber" class="ws-input sm:w-52 text-xs font-bold">
+      <select v-model="filterSumber" class="ws-input text-xs font-medium sm:w-52">
         <option value="">Semua Sumber Aset</option>
-        <option value="platform">🏛️ Bawaan WedSpace</option>
-        <option value="komunitas">👥 Kontributor Komunitas</option>
+        <option value="platform">Bawaan WedSpace</option>
+        <option value="komunitas">Kontributor Komunitas</option>
       </select>
 
-      <!-- Category Filter -->
-      <select v-model="filterKategori" class="ws-input sm:w-56 text-xs font-bold">
+      <select v-model="filterKategori" class="ws-input text-xs font-medium sm:w-56">
         <option value="">Semua Kategori</option>
         <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
       </select>
@@ -212,12 +191,12 @@ onMounted(muat)
 
     <!-- Loading State -->
     <div v-if="sibuk && !daftar.length" class="ws-paper-card p-12 text-center text-muted">
-      <i class="fa-solid fa-circle-notch fa-spin text-3xl text-cherry"></i>
-      <p class="mt-3 font-semibold text-licorice">Memuat Katalog Komunitas…</p>
+      <i class="fa-solid fa-circle-notch fa-spin text-2xl text-crimson"></i>
+      <p class="mt-3 text-sm font-medium text-burgundy">Memuat Katalog Komunitas…</p>
     </div>
 
     <!-- Community Cards Grid -->
-    <div v-else-if="tampil.length" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div v-else-if="tampil.length" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <DecorationCard
         v-for="d in tampil"
         :key="d.id"
@@ -228,9 +207,8 @@ onMounted(muat)
     </div>
 
     <!-- Empty State -->
-    <div v-else class="ws-paper-card bg-grid-paper p-12 text-center">
-      <VintageOrnament variant="flower" warna="cherry" class="mx-auto h-12 w-12" />
-      <h3 class="font-heading mt-3 text-2xl font-bold text-licorice sm:text-3xl">
+    <div v-else class="ws-paper-card p-12 text-center">
+      <h3 class="font-heading text-2xl font-bold text-burgundy">
         Tidak Ada Dekorasi Ditemukan
       </h3>
       <p class="mx-auto mt-2 max-w-md text-sm text-muted">
@@ -238,7 +216,7 @@ onMounted(muat)
       </p>
       <button
         type="button"
-        class="ws-btn-paper mt-5 px-5 py-2.5 text-xs font-bold uppercase tracking-wider"
+        class="ws-btn-paper mt-5 px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
         @click="cari = ''; filterKategori = ''; filterSumber = ''"
       >
         Reset Filter Pencarian

@@ -14,17 +14,17 @@ const zoomPersen = computed(() => `${Math.round(props.zoom * 100)}%`)
 </script>
 
 <template>
-  <div class="ws-paper-card flex flex-wrap items-center justify-between gap-2 bg-marshmallow/95 px-3 py-1.5 border border-licorice shadow-sm text-xs">
+  <div class="ws-paper-card flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs">
     <!-- Left: Zoom & View Controls -->
     <div class="flex items-center gap-1.5">
-      <span class="text-[10px] font-bold uppercase tracking-wider text-muted hidden sm:inline mr-1">
+      <span class="mr-1 hidden text-[10px] font-semibold uppercase tracking-wider text-muted sm:inline">
         Tampilan:
       </span>
 
       <!-- Zoom Out -->
       <button
         type="button"
-        class="flex h-7 w-7 items-center justify-center rounded-lg border border-licorice bg-paper font-bold text-licorice hover:bg-strawberry active:scale-95 transition-all shadow-[1px_1px_0px_#7F1125]"
+        class="flex h-7 w-7 items-center justify-center rounded-[3px] border border-burgundy/25 bg-ivory font-bold text-burgundy transition-colors hover:bg-champagne"
         title="Perkecil Tampilan (Zoom Out)"
         @click="$emit('zoom-out')"
       >
@@ -34,7 +34,7 @@ const zoomPersen = computed(() => `${Math.round(props.zoom * 100)}%`)
       <!-- Zoom Badge -->
       <button
         type="button"
-        class="min-w-[48px] rounded-lg border border-licorice/40 bg-paper px-2 py-1 text-center font-heading font-bold text-licorice hover:border-licorice transition-all text-xs"
+        class="font-heading min-w-[48px] rounded-[3px] border border-burgundy/25 bg-ivory px-2 py-1 text-center text-xs font-bold text-burgundy transition-colors hover:border-burgundy"
         title="Klik untuk Reset Zoom (100%)"
         @click="$emit('zoom-reset')"
       >
@@ -44,7 +44,7 @@ const zoomPersen = computed(() => `${Math.round(props.zoom * 100)}%`)
       <!-- Zoom In -->
       <button
         type="button"
-        class="flex h-7 w-7 items-center justify-center rounded-lg border border-licorice bg-paper font-bold text-licorice hover:bg-strawberry active:scale-95 transition-all shadow-[1px_1px_0px_#7F1125]"
+        class="flex h-7 w-7 items-center justify-center rounded-[3px] border border-burgundy/25 bg-ivory font-bold text-burgundy transition-colors hover:bg-champagne"
         title="Perbesar Tampilan (Zoom In)"
         @click="$emit('zoom-in')"
       >
@@ -54,11 +54,11 @@ const zoomPersen = computed(() => `${Math.round(props.zoom * 100)}%`)
       <!-- Fit to Venue -->
       <button
         type="button"
-        class="rounded-lg border border-licorice/40 bg-paper px-2 py-1 font-semibold text-licorice hover:border-licorice hover:bg-paper transition-all text-[11px] flex items-center gap-1"
+        class="flex items-center gap-1 rounded-[3px] border border-burgundy/25 bg-ivory px-2 py-1 text-[11px] font-semibold text-burgundy transition-colors hover:bg-champagne"
         title="Paskan Denah ke Layar (Fit View)"
         @click="$emit('zoom-fit')"
       >
-        <i class="fa-solid fa-expand text-[10px] text-cherry"></i>
+        <i class="fa-solid fa-expand text-[10px] text-crimson"></i>
         <span class="hidden md:inline">Fit</span>
       </button>
     </div>
@@ -68,10 +68,10 @@ const zoomPersen = computed(() => `${Math.round(props.zoom * 100)}%`)
       <!-- Toggle Grid -->
       <button
         type="button"
-        class="rounded-lg border px-2 py-1 font-semibold transition-all text-[11px] flex items-center gap-1.5"
+        class="flex items-center gap-1.5 rounded-[3px] border px-2 py-1 text-[11px] font-semibold transition-colors"
         :class="gridVisible
-          ? 'border-licorice bg-strawberry/60 text-licorice font-bold shadow-[1px_1px_0px_#7F1125]'
-          : 'border-licorice/30 bg-paper text-muted hover:border-licorice/60'"
+          ? 'border-crimson bg-crimson text-ivory'
+          : 'border-burgundy/25 bg-ivory text-muted hover:border-burgundy'"
         title="Tampilkan / Sembunyikan Garis Grid 1 Meter"
         @click="$emit('toggle-grid')"
       >
@@ -82,20 +82,20 @@ const zoomPersen = computed(() => `${Math.round(props.zoom * 100)}%`)
       <!-- Toggle Snap to Grid -->
       <button
         type="button"
-        class="rounded-lg border px-2 py-1 font-semibold transition-all text-[11px] flex items-center gap-1.5"
+        class="flex items-center gap-1.5 rounded-[3px] border px-2 py-1 text-[11px] font-semibold transition-colors"
         :class="snapToGrid
-          ? 'border-licorice bg-apple/50 text-licorice font-bold shadow-[1px_1px_0px_#7F1125]'
-          : 'border-licorice/30 bg-paper text-muted hover:border-licorice/60'"
+          ? 'border-burgundy bg-burgundy text-ivory'
+          : 'border-burgundy/25 bg-ivory text-muted hover:border-burgundy'"
         title="Ratakan Posisi Otomatis ke Titik Grid 10cm"
         @click="$emit('toggle-snap')"
       >
-        <i class="fa-solid fa-magnet text-[10px] text-cherry"></i>
+        <i class="fa-solid fa-magnet text-[10px]"></i>
         <span>Snap: {{ snapToGrid ? 'On' : 'Off' }}</span>
       </button>
 
-      <!-- Item Counter Pill -->
-      <div class="hidden sm:flex items-center gap-1 rounded-full border border-licorice/30 bg-paper px-2.5 py-0.5 text-[11px] font-bold text-licorice">
-        <span class="text-cherry">{{ itemCount }}</span>
+      <!-- Item Counter -->
+      <div class="hidden items-center gap-1 rounded-[2px] border border-burgundy/20 bg-champagne px-2.5 py-0.5 text-[11px] font-semibold text-burgundy sm:flex">
+        <span class="text-crimson">{{ itemCount }}</span>
         <span class="text-muted">Item di Canvas</span>
       </div>
     </div>

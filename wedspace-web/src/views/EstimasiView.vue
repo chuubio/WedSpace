@@ -2,7 +2,6 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import VintageOrnament from '../components/VintageOrnament.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -104,25 +103,25 @@ onMounted(muatEstimasi)
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl space-y-6 pb-12">
-    <!-- Top Action Bar -->
+  <section class="mx-auto max-w-5xl space-y-6 pb-10">
+    <!-- Top Action Bar on Deep Maroon -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <RouterLink
           v-if="route.params.id"
           :to="`/rancangan/${route.params.id}/editor`"
-          class="ws-btn-paper px-4 py-2 text-xs uppercase tracking-wider font-bold"
+          class="ws-btn-outline-cream px-4 py-2 text-xs uppercase tracking-[0.08em]"
           title="Kembali ke Workspace Layout 2D"
         >
-          <i class="fa-solid fa-arrow-left mr-2"></i>Kembali ke Workspace 2D
+          <i class="fa-solid fa-arrow-left mr-2 text-[0.68rem]"></i>Kembali ke Workspace 2D
         </RouterLink>
         <RouterLink
           v-if="proyek.id"
           :to="`/proyek/${proyek.id}`"
-          class="ws-btn-paper px-3.5 py-2 text-xs font-semibold"
+          class="ws-btn-outline-cream px-3.5 py-2 text-xs"
           title="Lihat Detail Proyek"
         >
-          <i class="fa-solid fa-folder-open mr-1.5 text-cherry"></i>Detail Proyek
+          <i class="fa-solid fa-folder-open mr-1.5 text-[0.68rem]"></i>Detail Proyek
         </RouterLink>
       </div>
 
@@ -130,41 +129,41 @@ onMounted(muatEstimasi)
         <RouterLink
           v-if="route.params.id"
           :to="`/rancangan/${route.params.id}/3d`"
-          class="ws-btn-violet px-3.5 py-2 text-xs font-semibold"
+          class="ws-btn-cream px-4 py-2 text-xs"
           title="Buka Visualisasi 3D"
         >
-          <i class="fa-solid fa-cube mr-1.5"></i>Visualisasi 3D
+          <i class="fa-solid fa-cube mr-1.5 text-crimson"></i>Visualisasi 3D
         </RouterLink>
       </div>
     </div>
 
     <!-- Loading State -->
-    <div v-if="memuat" class="ws-paper-card p-12 text-center bg-paper">
-      <i class="fa-solid fa-circle-notch fa-spin text-4xl text-cherry"></i>
-      <h2 class="font-heading mt-4 text-2xl font-bold text-licorice">Memuat Estimasi Biaya…</h2>
+    <div v-if="memuat" class="ws-paper-card p-12 text-center">
+      <i class="fa-solid fa-circle-notch fa-spin text-3xl text-crimson"></i>
+      <h2 class="font-heading mt-4 text-xl font-bold text-burgundy">Memuat Estimasi Biaya…</h2>
       <p class="mt-1 text-xs text-muted">Menghitung rincian harga dekorasi dan membandingkan dengan anggaran venue.</p>
     </div>
 
     <!-- Error State -->
-    <div v-else-if="error" class="ws-paper-card p-8 text-center bg-paper shadow-md">
+    <div v-else-if="error" class="ws-paper-card p-8 text-center">
       <i
         v-if="errorStatus === 404"
-        class="fa-solid fa-compass-drafting text-4xl text-cherry"
+        class="fa-solid fa-compass-drafting text-3xl text-crimson"
       ></i>
       <i
         v-else-if="errorStatus === 403"
-        class="fa-solid fa-shield-halved text-4xl text-cherry"
+        class="fa-solid fa-shield-halved text-3xl text-crimson"
       ></i>
       <i
         v-else-if="errorStatus === 401"
-        class="fa-solid fa-right-to-bracket text-4xl text-cherry"
+        class="fa-solid fa-right-to-bracket text-3xl text-crimson"
       ></i>
       <i
         v-else
-        class="fa-solid fa-circle-exclamation text-4xl text-cherry"
+        class="fa-solid fa-circle-exclamation text-3xl text-crimson"
       ></i>
 
-      <h2 class="font-heading mt-4 text-2xl font-bold text-licorice">
+      <h2 class="font-heading mt-4 text-2xl font-bold text-burgundy">
         {{
           errorStatus === 404
             ? 'Rancangan Tidak Ditemukan'
@@ -175,41 +174,41 @@ onMounted(muatEstimasi)
             : 'Gagal Memuat Estimasi'
         }}
       </h2>
-      <p class="mt-2 text-xs text-muted max-w-md mx-auto leading-relaxed">{{ error }}</p>
+      <p class="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted">{{ error }}</p>
 
       <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
         <RouterLink
           v-if="errorStatus === 404"
           to="/proyek"
-          class="ws-btn-cherry px-5 py-2.5 text-xs font-bold uppercase tracking-wider"
+          class="ws-btn-cherry px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
         >
           <i class="fa-solid fa-folder-open mr-1.5"></i>Daftar Proyek
         </RouterLink>
         <RouterLink
           v-else-if="errorStatus === 403"
           to="/dashboard"
-          class="ws-btn-cherry px-5 py-2.5 text-xs font-bold uppercase tracking-wider"
+          class="ws-btn-cherry px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
         >
           <i class="fa-solid fa-house mr-1.5"></i>Dashboard
         </RouterLink>
         <RouterLink
           v-else-if="errorStatus === 401"
           :to="{ path: '/login', query: { dari: route.fullPath } }"
-          class="ws-btn-cherry px-5 py-2.5 text-xs font-bold uppercase tracking-wider"
+          class="ws-btn-cherry px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
         >
           <i class="fa-solid fa-right-to-bracket mr-1.5"></i>Login Kembali
         </RouterLink>
         <template v-else>
           <button
             type="button"
-            class="ws-btn-cherry px-5 py-2.5 text-xs font-bold uppercase tracking-wider"
+            class="ws-btn-cherry px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
             @click="muatEstimasi"
           >
             <i class="fa-solid fa-rotate-right mr-1.5"></i>Coba Lagi
           </button>
           <RouterLink
             to="/proyek"
-            class="ws-btn-paper px-4 py-2.5 text-xs font-bold"
+            class="ws-btn-paper px-4 py-2.5 text-xs"
           >
             Daftar Proyek
           </RouterLink>
@@ -217,373 +216,340 @@ onMounted(muatEstimasi)
       </div>
     </div>
 
-    <!-- Main Content Container: Invoice Scrapbook -->
-    <div v-else class="ws-paper-card overflow-hidden bg-marshmallow shadow-md">
-      <!-- Notebook Accent Bar -->
-      <div class="notebook-punch-cherry bg-cherry"></div>
+    <!-- Main Editorial Budget Content -->
+    <template v-else>
+      <!-- Header on Deep Maroon -->
+      <div class="border-b border-ivory/15 pb-5">
+        <p class="mr-rule-label text-ivory/65">Estimasi Anggaran Dekorasi</p>
+        <h1 class="font-heading mt-3 text-3xl font-black tracking-tight text-ivory md:text-4xl">
+          {{ rancangan.nama_rancangan || 'Estimasi Biaya Rancangan' }}
+        </h1>
+        <p class="mt-1.5 text-sm text-ivory/75">
+          Proyek: <strong class="font-semibold text-ivory">{{ proyek.nama_proyek || '-' }}</strong>
+          <template v-if="proyek.nama_venue">
+            <span class="mx-2 text-ivory/35">|</span>
+            {{ proyek.nama_venue }}
+            <template v-if="proyek.panjang_venue && proyek.lebar_venue">
+              ({{ proyek.panjang_venue }}m × {{ proyek.lebar_venue }}m)
+            </template>
+          </template>
+        </p>
+      </div>
 
-      <!-- Header Ribbon -->
-      <div class="bg-stripes-pink flex flex-wrap items-center justify-between gap-4 border-y-2 border-licorice px-6 py-4">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="ws-badge-sticker bg-peach text-licorice">Perkiraan Anggaran</span>
-            <span v-if="proyek.nama_venue" class="text-xs font-bold text-muted">
-              • {{ proyek.nama_venue }}
-              <template v-if="proyek.panjang_venue && proyek.lebar_venue">
-                ({{ proyek.panjang_venue }}m × {{ proyek.lebar_venue }}m)
-              </template>
-            </span>
+      <!-- 1. Ringkasan Anggaran (3 Cream Cards) -->
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <!-- Card 1: Total Estimasi -->
+        <div class="ws-paper-card flex flex-col justify-between p-5">
+          <div>
+            <div class="flex items-center justify-between border-b border-burgundy/12 pb-3">
+              <span class="ws-eyebrow !text-muted">Total Estimasi</span>
+              <span class="flex h-7 w-7 items-center justify-center rounded-[2px] bg-burgundy text-ivory">
+                <i class="fa-solid fa-receipt text-xs"></i>
+              </span>
+            </div>
+            <p class="font-heading mt-3.5 text-2xl font-black tracking-tight text-crimson sm:text-3xl">
+              {{ rupiah(totalEstimasi) }}
+            </p>
           </div>
-
-          <h1 class="font-heading mt-2 text-3xl sm:text-4xl font-bold text-licorice">
-            {{ rancangan.nama_rancangan || 'Estimasi Biaya Rancangan' }}
-          </h1>
-
-          <p class="mt-0.5 text-xs font-medium text-muted">
-            Proyek: <strong class="text-licorice">{{ proyek.nama_proyek || '-' }}</strong> • Dihitung otomatis berdasarkan snapshot harga dekorasi tersimpan.
+          <p class="mt-3 border-t border-burgundy/10 pt-2.5 text-xs text-muted">
+            <strong class="text-burgundy">{{ jumlahJenisDekorasi }}</strong> jenis dekorasi ·
+            <strong class="text-burgundy">{{ totalUnitDekorasi }}</strong> unit dalam layout.
           </p>
         </div>
 
-        <VintageOrnament variant="oval-sticker" label="Price Ticket" warna="cherry" class="-rotate-3 hidden sm:block" />
-      </div>
-
-      <div class="p-4 sm:p-6 md:p-8 space-y-6">
-        <!-- 1. Ringkasan Anggaran (Summary 3-Card Grid) -->
-        <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          <!-- Card 1: Total Estimasi -->
-          <div class="ws-paper-card bg-paper p-4 border-2 border-licorice shadow-[2px_2px_0px_#7F1125] flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between text-muted text-xs font-bold uppercase tracking-wider">
-                <span>Total Estimasi Dekorasi</span>
-                <i class="fa-solid fa-receipt text-cherry text-sm"></i>
-              </div>
-              <p class="font-heading mt-2 text-2xl sm:text-3xl font-extrabold text-cherry">
-                {{ rupiah(totalEstimasi) }}
-              </p>
+        <!-- Card 2: Anggaran Proyek -->
+        <div class="ws-paper-card flex flex-col justify-between p-5">
+          <div>
+            <div class="flex items-center justify-between border-b border-burgundy/12 pb-3">
+              <span class="ws-eyebrow !text-muted">Anggaran Proyek</span>
+              <span class="flex h-7 w-7 items-center justify-center rounded-[2px] bg-burgundy text-ivory">
+                <i class="fa-solid fa-wallet text-xs"></i>
+              </span>
             </div>
-            <p class="mt-2 text-xs text-muted border-t border-dashed border-licorice/30 pt-2">
-              <strong class="text-licorice">{{ jumlahJenisDekorasi }}</strong> jenis dekorasi • <strong class="text-licorice">{{ totalUnitDekorasi }}</strong> total unit dalam layout.
-            </p>
-          </div>
-
-          <!-- Card 2: Anggaran Proyek -->
-          <div class="ws-paper-card bg-paper p-4 border-2 border-licorice shadow-[2px_2px_0px_#7F1125] flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between text-muted text-xs font-bold uppercase tracking-wider">
-                <span>Anggaran Proyek</span>
-                <i class="fa-solid fa-wallet text-licorice text-sm"></i>
-              </div>
-              <p
-                class="font-heading mt-2 text-2xl sm:text-3xl font-extrabold"
-                :class="anggaran ? 'text-licorice' : 'text-muted text-xl'"
-              >
-                {{ anggaran ? rupiah(anggaran) : 'Belum Ditentukan' }}
-              </p>
-            </div>
-            <div class="mt-2 text-xs text-muted border-t border-dashed border-licorice/30 pt-2 flex items-center justify-between">
-              <span>Batas pagu proyek</span>
-              <RouterLink
-                v-if="proyek.id"
-                :to="`/proyek/${proyek.id}/edit`"
-                class="font-bold text-cherry hover:underline"
-              >
-                Ubah
-              </RouterLink>
-            </div>
-          </div>
-
-          <!-- Card 3: Sisa Anggaran / Status Anggaran -->
-          <div
-            class="ws-paper-card p-4 border-2 border-licorice shadow-[2px_2px_0px_#7F1125] sm:col-span-2 lg:col-span-1 flex flex-col justify-between"
-            :class="{
-              'bg-apple/30': statusAnggaran === 'dalam_anggaran',
-              'bg-peach/30': statusAnggaran === 'anggaran_tepat',
-              'bg-strawberry/50': statusAnggaran === 'melebihi_anggaran',
-              'bg-marshmallow': statusAnggaran === 'belum_ditentukan',
-            }"
-          >
-            <div>
-              <div class="flex items-center justify-between text-muted text-xs font-bold uppercase tracking-wider">
-                <span>Status & Selisih</span>
-                <!-- Status Badge -->
-                <span
-                  v-if="statusAnggaran === 'dalam_anggaran'"
-                  class="rounded-full border border-licorice bg-apple px-2 py-0.5 text-[0.6875rem] font-bold text-licorice flex items-center gap-1"
-                >
-                  <i class="fa-solid fa-circle-check"></i>
-                  <span>Dalam Anggaran</span>
-                </span>
-                <span
-                  v-else-if="statusAnggaran === 'anggaran_tepat'"
-                  class="rounded-full border border-licorice bg-peach px-2 py-0.5 text-[0.6875rem] font-bold text-licorice flex items-center gap-1"
-                >
-                  <i class="fa-solid fa-check-double"></i>
-                  <span>Tepat Anggaran</span>
-                </span>
-                <span
-                  v-else-if="statusAnggaran === 'melebihi_anggaran'"
-                  class="rounded-full border border-licorice bg-cherry px-2 py-0.5 text-[0.6875rem] font-bold text-white animate-pulse flex items-center gap-1"
-                >
-                  <i class="fa-solid fa-triangle-exclamation"></i>
-                  <span>Melebihi Anggaran</span>
-                </span>
-                <span
-                  v-else
-                  class="rounded-full border border-licorice bg-marshmallow px-2 py-0.5 text-[0.6875rem] font-bold text-muted flex items-center gap-1"
-                >
-                  <i class="fa-solid fa-circle-info"></i>
-                  <span>Belum Diatur</span>
-                </span>
-              </div>
-
-              <!-- Selisih Nominal -->
-              <p
-                v-if="anggaran !== null"
-                class="font-heading mt-2 text-2xl sm:text-3xl font-extrabold"
-                :class="sisaAnggaran >= 0 ? 'text-apple-dark font-extrabold' : 'text-cherry'"
-              >
-                <template v-if="sisaAnggaran > 0">
-                  +{{ rupiah(sisaAnggaran) }}
-                </template>
-                <template v-else-if="sisaAnggaran === 0">
-                  Rp0
-                </template>
-                <template v-else>
-                  -{{ rupiah(Math.abs(sisaAnggaran)) }}
-                </template>
-              </p>
-              <p v-else class="font-heading mt-2 text-sm font-semibold text-muted">
-                Anggaran proyek belum diisi.
-              </p>
-            </div>
-
-            <!-- Note / Progress -->
-            <div class="mt-2 border-t border-dashed border-licorice/30 pt-2 text-xs">
-              <template v-if="statusAnggaran === 'melebihi_anggaran'">
-                <span class="text-cherry font-bold">
-                  Estimasi melebihi anggaran sebesar {{ rupiah(Math.abs(sisaAnggaran)) }}.
-                </span>
-              </template>
-              <template v-else-if="statusAnggaran === 'dalam_anggaran'">
-                <span class="text-licorice/80">
-                  Masih dalam anggaran — sisa {{ rupiah(sisaAnggaran) }} ({{ 100 - persentasePenggunaan }}%).
-                </span>
-              </template>
-              <template v-else-if="statusAnggaran === 'anggaran_tepat'">
-                <span class="text-licorice font-semibold">
-                  Anggaran tepat terpakai (100% dari anggaran proyek).
-                </span>
-              </template>
-              <template v-else>
-                <span class="text-muted">
-                  Anggaran proyek belum ditentukan. Isi anggaran pada detail proyek untuk memantau batas biaya.
-                </span>
-              </template>
-            </div>
-          </div>
-        </div>
-
-        <!-- Budget Usage Progress Bar (if budget exists) -->
-        <div v-if="anggaran && anggaran > 0" class="rounded-xl border border-licorice/30 bg-paper p-3 text-xs">
-          <div class="flex items-center justify-between text-xs font-bold text-licorice mb-1.5">
-            <span>Tingkat Penyerapan Anggaran Dekorasi</span>
-            <span :class="totalEstimasi > anggaran ? 'text-cherry font-bold' : 'text-licorice'">
-              {{ Math.round((totalEstimasi / anggaran) * 100) }}% Terpakai
-            </span>
-          </div>
-          <div class="h-3 w-full rounded-full border border-licorice/40 bg-marshmallow overflow-hidden p-0.5">
-            <div
-              class="h-full rounded-full transition-all duration-500"
-              :class="totalEstimasi > anggaran ? 'bg-cherry' : 'bg-apple'"
-              :style="{ width: `${persentasePenggunaan}%` }"
-            ></div>
-          </div>
-        </div>
-
-        <!-- Striped Divider -->
-        <div class="bg-stripes-pink h-2 rounded-full border border-licorice/40"></div>
-
-        <!-- 2. Rincian Item Dekorasi -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="font-heading text-xl font-bold text-licorice flex items-center gap-2">
-              <i class="fa-solid fa-list-check text-cherry text-sm"></i>
-              <span>Rincian Item Dekorasi</span>
-            </h3>
-            <span class="text-xs text-muted font-bold">
-              Total: {{ detailBiaya.length }} item
-            </span>
-          </div>
-
-          <!-- Empty State: Belum Ada Dekorasi -->
-          <div
-            v-if="detailBiaya.length === 0"
-            class="ws-paper-card p-10 text-center bg-paper border-2 border-dashed border-licorice/40"
-          >
-            <div class="flex h-16 w-16 mx-auto items-center justify-center rounded-2xl border-2 border-dashed border-licorice/40 bg-marshmallow">
-              <i class="fa-solid fa-box-open text-2xl text-cherry/60"></i>
-            </div>
-            <h4 class="font-heading mt-4 text-xl font-bold text-licorice">Belum Ada Dekorasi</h4>
-            <p class="mt-1 text-xs text-muted max-w-sm mx-auto">
-              Rancangan ini belum memiliki item dekorasi di dalam layout. Masukkan dekorasi pada Workspace 2D untuk mengkalkulasi estimasi biaya.
-            </p>
-            <RouterLink
-              :to="`/rancangan/${route.params.id}/editor`"
-              class="ws-btn-cherry mt-5 inline-block px-5 py-2.5 text-xs font-bold uppercase tracking-wider"
+            <p
+              class="font-heading mt-3.5 font-black tracking-tight"
+              :class="anggaran ? 'text-2xl text-burgundy sm:text-3xl' : 'text-xl text-muted'"
             >
-              <i class="fa-solid fa-vector-square mr-1.5"></i>Buka Editor Layout 2D
+              {{ anggaran ? rupiah(anggaran) : 'Belum Ditentukan' }}
+            </p>
+          </div>
+          <div class="mt-3 flex items-center justify-between border-t border-burgundy/10 pt-2.5 text-xs text-muted">
+            <span>Batas pagu proyek</span>
+            <RouterLink
+              v-if="proyek.id"
+              :to="`/proyek/${proyek.id}/edit`"
+              class="font-semibold text-crimson hover:underline"
+            >
+              Ubah
             </RouterLink>
           </div>
-
-          <!-- List Table / Cards -->
-          <div v-else class="space-y-4">
-            <!-- Desktop Table View -->
-            <div class="hidden md:block overflow-hidden rounded-xl border-2 border-licorice bg-paper shadow-sm">
-              <table class="w-full text-left text-xs">
-                <thead class="border-b-2 border-licorice bg-strawberry text-xs font-bold text-licorice uppercase tracking-wider">
-                  <tr>
-                    <th scope="col" class="py-3 px-3 text-center w-12">No.</th>
-                    <th scope="col" class="py-3 px-3">Dekorasi</th>
-                    <th scope="col" class="py-3 px-3">Kategori</th>
-                    <th scope="col" class="py-3 px-3 text-right">Harga Satuan (Snapshot)</th>
-                    <th scope="col" class="py-3 px-3 text-center w-20">Jumlah</th>
-                    <th scope="col" class="py-3 px-3 text-right">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y border-licorice/20 font-medium">
-                  <tr
-                    v-for="(item, idx) in detailBiaya"
-                    :key="item.design_item_id || idx"
-                    class="hover:bg-marshmallow/60 transition-colors"
-                  >
-                    <td class="py-3 px-3 text-center text-muted font-bold">{{ idx + 1 }}</td>
-                    <td class="py-3 px-3">
-                      <div class="flex items-center gap-2.5">
-                        <!-- Thumbnail -->
-                        <div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg border border-licorice/40 bg-marshmallow">
-                          <img
-                            v-if="urlGambar(item)"
-                            :src="urlGambar(item)"
-                            :alt="item.nama_dekorasi"
-                            class="h-full w-full object-cover"
-                          />
-                          <div v-else class="flex h-full w-full items-center justify-center font-heading font-bold text-cherry text-sm">
-                            {{ inisial(item.nama_dekorasi) }}
-                          </div>
-                        </div>
-                        <div class="min-w-0">
-                          <span class="font-heading font-bold text-licorice text-sm block">
-                            {{ item.nama_dekorasi }}
-                          </span>
-                          <span v-if="item.kontributor" class="text-[0.6875rem] text-muted">
-                            Kontributor: {{ item.kontributor }}
-                            <span v-if="item.is_active === false" class="ml-1 text-cherry font-semibold">(Nonaktif)</span>
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="py-3 px-3">
-                      <span class="rounded bg-peach/70 px-2 py-0.5 text-[0.6875rem] font-bold border border-licorice/30 uppercase text-licorice">
-                        {{ item.kategori }}
-                      </span>
-                    </td>
-                    <td class="py-3 px-3 text-right font-semibold text-licorice">
-                      {{ rupiah(item.harga_satuan) }}
-                    </td>
-                    <td class="py-3 px-3 text-center">
-                      <span class="rounded-full bg-marshmallow px-2 py-0.5 font-bold border border-licorice/30">
-                        {{ item.jumlah }}
-                      </span>
-                    </td>
-                    <td class="py-3 px-3 text-right font-bold text-cherry text-sm">
-                      {{ rupiah(item.subtotal) }}
-                    </td>
-                  </tr>
-                </tbody>
-                <!-- Table Footer Total -->
-                <tfoot class="border-t-2 border-licorice bg-strawberry/30 font-bold">
-                  <tr>
-                    <td colspan="5" class="py-3 px-4 text-right uppercase text-xs tracking-wider text-licorice">
-                      Total Seluruh Biaya Dekorasi:
-                    </td>
-                    <td class="py-3 px-3 text-right font-heading text-lg font-extrabold text-cherry">
-                      {{ rupiah(totalEstimasi) }}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            <!-- Mobile Card View -->
-            <div class="grid gap-3 md:hidden">
-              <div
-                v-for="(item, idx) in detailBiaya"
-                :key="item.design_item_id || idx"
-                class="ws-paper-card p-3.5 bg-paper border border-licorice/50 space-y-2.5 shadow-sm"
-              >
-                <div class="flex items-center gap-3">
-                  <div class="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg border border-licorice bg-marshmallow">
-                    <img
-                      v-if="urlGambar(item)"
-                      :src="urlGambar(item)"
-                      :alt="item.nama_dekorasi"
-                      class="h-full w-full object-cover"
-                    />
-                    <div v-else class="flex h-full w-full items-center justify-center font-heading font-bold text-cherry text-base">
-                      {{ inisial(item.nama_dekorasi) }}
-                    </div>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                      <span class="rounded bg-peach/70 px-1.5 py-0.2 text-[0.625rem] font-bold border border-licorice/30 uppercase text-licorice">
-                        {{ item.kategori }}
-                      </span>
-                      <span v-if="item.kontributor" class="text-[0.625rem] text-muted truncate">
-                        • {{ item.kontributor }}
-                      </span>
-                    </div>
-                    <h4 class="font-heading font-bold text-licorice text-sm truncate mt-0.5">
-                      {{ item.nama_dekorasi }}
-                    </h4>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 border-t border-dashed border-licorice/30 pt-2 text-xs">
-                  <div>
-                    <span class="text-muted block text-[0.6875rem]">Harga Satuan</span>
-                    <span class="font-semibold text-licorice">{{ rupiah(item.harga_satuan) }}</span>
-                  </div>
-                  <div class="text-center">
-                    <span class="text-muted block text-[0.6875rem]">Jumlah</span>
-                    <span class="font-bold text-licorice">× {{ item.jumlah }}</span>
-                  </div>
-                  <div class="text-right">
-                    <span class="text-muted block text-[0.6875rem]">Subtotal</span>
-                    <span class="font-bold text-cherry">{{ rupiah(item.subtotal) }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Mobile Total Card -->
-              <div class="ws-paper-card p-4 bg-strawberry/40 border-2 border-licorice flex items-center justify-between font-bold">
-                <span class="text-xs uppercase tracking-wider text-licorice">Total Estimasi:</span>
-                <span class="font-heading text-xl text-cherry font-extrabold">{{ rupiah(totalEstimasi) }}</span>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <!-- 3. Final Summary Box & Disclaimer -->
-        <div class="rounded-xl border border-licorice/30 bg-paper p-4 text-xs space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-licorice/20 pb-2">
-            <span class="font-bold text-licorice">Catatan Referensi Anggaran</span>
-            <span class="text-muted text-xs">ID Rancangan: #{{ rancangan.id }}</span>
+        <!-- Card 3: Sisa Anggaran / Status Anggaran -->
+        <div class="ws-paper-card flex flex-col justify-between p-5 sm:col-span-2 lg:col-span-1">
+          <div>
+            <div class="flex items-center justify-between gap-2 border-b border-burgundy/12 pb-3">
+              <span class="ws-eyebrow !text-muted">Status &amp; Selisih</span>
+              <span
+                v-if="statusAnggaran === 'dalam_anggaran'"
+                class="inline-flex items-center gap-1 rounded-[2px] bg-[#2F5D46]/12 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider text-[#2F5D46]"
+              >
+                <i class="fa-solid fa-circle-check"></i>
+                <span>Dalam Anggaran</span>
+              </span>
+              <span
+                v-else-if="statusAnggaran === 'anggaran_tepat'"
+                class="inline-flex items-center gap-1 rounded-[2px] bg-champagne px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider text-burgundy"
+              >
+                <i class="fa-solid fa-check-double"></i>
+                <span>Tepat Anggaran</span>
+              </span>
+              <span
+                v-else-if="statusAnggaran === 'melebihi_anggaran'"
+                class="inline-flex items-center gap-1 rounded-[2px] bg-crimson px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider text-ivory"
+              >
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Melebihi</span>
+              </span>
+              <span
+                v-else
+                class="inline-flex items-center gap-1 rounded-[2px] bg-champagne/60 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-muted"
+              >
+                <i class="fa-solid fa-circle-info"></i>
+                <span>Belum Diatur</span>
+              </span>
+            </div>
+
+            <p
+              v-if="anggaran !== null"
+              class="font-heading mt-3.5 text-2xl font-black tracking-tight sm:text-3xl"
+              :class="sisaAnggaran >= 0 ? 'text-[#2F5D46]' : 'text-crimson'"
+            >
+              <template v-if="sisaAnggaran > 0">+{{ rupiah(sisaAnggaran) }}</template>
+              <template v-else-if="sisaAnggaran === 0">Rp0</template>
+              <template v-else>-{{ rupiah(Math.abs(sisaAnggaran)) }}</template>
+            </p>
+            <p v-else class="font-heading mt-3.5 text-base font-bold text-muted">
+              Anggaran proyek belum diisi.
+            </p>
           </div>
-          <p class="text-muted leading-relaxed text-xs">
-            Angka yang tertera adalah estimasi biaya dekorasi berbasis snapshot harga saat item dimasukkan ke dalam rancangan. Harga ini berfungsi sebagai acuan perancangan tata ruang dan bukan merupakan faktur tagihan resmi atau kontrak vendor.
-          </p>
+
+          <div class="mt-3 border-t border-burgundy/10 pt-2.5 text-xs">
+            <template v-if="statusAnggaran === 'melebihi_anggaran'">
+              <span class="font-semibold text-crimson">
+                Estimasi melebihi anggaran sebesar {{ rupiah(Math.abs(sisaAnggaran)) }}.
+              </span>
+            </template>
+            <template v-else-if="statusAnggaran === 'dalam_anggaran'">
+              <span class="text-ink/80">
+                Masih dalam anggaran — sisa {{ rupiah(sisaAnggaran) }} ({{ 100 - persentasePenggunaan }}%).
+              </span>
+            </template>
+            <template v-else-if="statusAnggaran === 'anggaran_tepat'">
+              <span class="font-medium text-burgundy">
+                Anggaran tepat terpakai (100% dari anggaran proyek).
+              </span>
+            </template>
+            <template v-else>
+              <span class="text-muted">
+                Isi anggaran pada detail proyek untuk memantau batas biaya.
+              </span>
+            </template>
+          </div>
         </div>
       </div>
-    </div>
+
+      <!-- Budget Usage Progress Bar -->
+      <div v-if="anggaran && anggaran > 0" class="ws-paper-card p-4 text-xs">
+        <div class="mb-2 flex items-center justify-between font-semibold text-burgundy">
+          <span>Tingkat Penyerapan Anggaran Dekorasi</span>
+          <span :class="totalEstimasi > anggaran ? 'font-bold text-crimson' : 'text-burgundy'">
+            {{ Math.round((totalEstimasi / anggaran) * 100) }}% Terpakai
+          </span>
+        </div>
+        <div class="h-2 w-full overflow-hidden rounded-[2px] bg-champagne">
+          <div
+            class="h-full transition-all duration-500"
+            :class="totalEstimasi > anggaran ? 'bg-crimson' : 'bg-burgundy'"
+            :style="{ width: `${persentasePenggunaan}%` }"
+          ></div>
+        </div>
+      </div>
+
+      <!-- 2. Rincian Item Dekorasi -->
+      <div class="ws-paper-card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-burgundy/15 bg-burgundy-deep px-6 py-4 text-ivory">
+          <div class="flex items-center gap-2.5">
+            <i class="fa-solid fa-list-check text-xs text-ivory/75"></i>
+            <h2 class="font-heading text-lg font-bold text-ivory">Rincian Item Dekorasi</h2>
+          </div>
+          <span class="text-xs font-medium text-ivory/70">
+            Total: {{ detailBiaya.length }} item
+          </span>
+        </div>
+
+        <!-- Empty State -->
+        <div v-if="detailBiaya.length === 0" class="p-10 text-center">
+          <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-[3px] bg-champagne">
+            <i class="fa-solid fa-box-open text-lg text-crimson"></i>
+          </div>
+          <h3 class="font-heading mt-4 text-xl font-bold text-burgundy">Belum Ada Dekorasi</h3>
+          <p class="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-muted">
+            Rancangan ini belum memiliki item dekorasi di dalam layout. Masukkan dekorasi pada Workspace 2D untuk mengkalkulasi estimasi biaya.
+          </p>
+          <RouterLink
+            :to="`/rancangan/${route.params.id}/editor`"
+            class="ws-btn-cherry mt-5 inline-flex px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
+          >
+            <i class="fa-solid fa-vector-square mr-1.5"></i>Buka Editor Layout 2D
+          </RouterLink>
+        </div>
+
+        <!-- Table & Mobile Cards -->
+        <div v-else>
+          <!-- Desktop Table View -->
+          <div class="hidden overflow-x-auto md:block">
+            <table class="w-full text-left text-xs">
+              <thead class="border-b border-burgundy/15 bg-champagne/80 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-burgundy">
+                <tr>
+                  <th scope="col" class="w-12 px-4 py-3 text-center">No.</th>
+                  <th scope="col" class="px-4 py-3">Dekorasi</th>
+                  <th scope="col" class="px-4 py-3">Kategori</th>
+                  <th scope="col" class="px-4 py-3 text-right">Harga Satuan (Snapshot)</th>
+                  <th scope="col" class="w-20 px-4 py-3 text-center">Jumlah</th>
+                  <th scope="col" class="px-4 py-3 text-right">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-burgundy/10 font-medium">
+                <tr
+                  v-for="(item, idx) in detailBiaya"
+                  :key="item.design_item_id || idx"
+                  class="transition-colors hover:bg-champagne/40"
+                >
+                  <td class="px-4 py-3 text-center font-semibold text-muted">{{ idx + 1 }}</td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-3">
+                      <div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-[2px] bg-champagne">
+                        <img
+                          v-if="urlGambar(item)"
+                          :src="urlGambar(item)"
+                          :alt="item.nama_dekorasi"
+                          class="h-full w-full object-cover"
+                        />
+                        <div v-else class="flex h-full w-full items-center justify-center font-heading text-sm font-bold text-burgundy">
+                          {{ inisial(item.nama_dekorasi) }}
+                        </div>
+                      </div>
+                      <div class="min-w-0">
+                        <span class="font-heading block text-sm font-bold text-burgundy">
+                          {{ item.nama_dekorasi }}
+                        </span>
+                        <span v-if="item.kontributor" class="text-[0.6875rem] text-muted">
+                          Kontributor: {{ item.kontributor }}
+                          <span v-if="item.is_active === false" class="ml-1 font-semibold text-crimson">(Nonaktif)</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class="rounded-[2px] bg-champagne px-2 py-0.5 text-[0.68rem] font-medium uppercase tracking-wider text-burgundy">
+                      {{ item.kategori }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right font-semibold text-ink">
+                    {{ rupiah(item.harga_satuan) }}
+                  </td>
+                  <td class="px-4 py-3 text-center">
+                    <span class="rounded-[2px] bg-champagne/60 px-2.5 py-0.5 font-bold text-burgundy">
+                      {{ item.jumlah }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right text-sm font-bold text-crimson">
+                    {{ rupiah(item.subtotal) }}
+                  </td>
+                </tr>
+              </tbody>
+              <tfoot class="border-t border-burgundy/20 bg-champagne/75 font-bold">
+                <tr>
+                  <td colspan="5" class="px-4 py-3.5 text-right text-xs uppercase tracking-[0.12em] text-burgundy">
+                    Total Seluruh Biaya Dekorasi
+                  </td>
+                  <td class="px-4 py-3.5 text-right font-heading text-lg font-black text-crimson">
+                    {{ rupiah(totalEstimasi) }}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Mobile Card View -->
+          <div class="divide-y divide-burgundy/12 md:hidden">
+            <div
+              v-for="(item, idx) in detailBiaya"
+              :key="item.design_item_id || idx"
+              class="space-y-2.5 p-4"
+            >
+              <div class="flex items-center gap-3">
+                <div class="h-11 w-11 flex-shrink-0 overflow-hidden rounded-[2px] bg-champagne">
+                  <img
+                    v-if="urlGambar(item)"
+                    :src="urlGambar(item)"
+                    :alt="item.nama_dekorasi"
+                    class="h-full w-full object-cover"
+                  />
+                  <div v-else class="flex h-full w-full items-center justify-center font-heading text-base font-bold text-burgundy">
+                    {{ inisial(item.nama_dekorasi) }}
+                  </div>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="rounded-[2px] bg-champagne px-1.5 py-0.5 text-[0.625rem] font-medium uppercase text-burgundy">
+                      {{ item.kategori }}
+                    </span>
+                    <span v-if="item.kontributor" class="truncate text-[0.65rem] text-muted">
+                      · {{ item.kontributor }}
+                    </span>
+                  </div>
+                  <h4 class="font-heading mt-0.5 truncate text-sm font-bold text-burgundy">
+                    {{ item.nama_dekorasi }}
+                  </h4>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 border-t border-burgundy/10 pt-2 text-xs">
+                <div>
+                  <span class="block text-[0.65rem] text-muted">Harga Satuan</span>
+                  <span class="font-semibold text-ink">{{ rupiah(item.harga_satuan) }}</span>
+                </div>
+                <div class="text-center">
+                  <span class="block text-[0.65rem] text-muted">Jumlah</span>
+                  <span class="font-bold text-burgundy">× {{ item.jumlah }}</span>
+                </div>
+                <div class="text-right">
+                  <span class="block text-[0.65rem] text-muted">Subtotal</span>
+                  <span class="font-bold text-crimson">{{ rupiah(item.subtotal) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between bg-champagne/75 p-4 font-bold">
+              <span class="text-xs uppercase tracking-[0.12em] text-burgundy">Total Estimasi</span>
+              <span class="font-heading text-xl font-black text-crimson">{{ rupiah(totalEstimasi) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Final Summary Box & Disclaimer -->
+      <div class="ws-surface-maroon space-y-1.5 p-5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ivory/15 pb-2">
+          <span class="font-semibold uppercase tracking-[0.12em] text-ivory">Catatan Referensi Anggaran</span>
+          <span class="text-ivory/60">ID Rancangan: #{{ rancangan.id }}</span>
+        </div>
+        <p class="leading-relaxed text-ivory/75">
+          Angka yang tertera adalah estimasi biaya dekorasi berbasis snapshot harga saat item dimasukkan ke dalam rancangan. Harga ini berfungsi sebagai acuan perancangan tata ruang dan bukan merupakan faktur tagihan resmi atau kontrak vendor.
+        </p>
+      </div>
+    </template>
   </section>
 </template>
