@@ -150,8 +150,8 @@ async function runTahap4aTests() {
           item: [
             {
               decoration_id: dekorasiA.id,
-              posisi_x: 999,
-              posisi_y: 888,
+              posisi_x: 900,
+              posisi_y: 800,
               rotasi: 45,
               jumlah: 5,
             },

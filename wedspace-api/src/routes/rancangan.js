@@ -7,7 +7,27 @@ const { getUserPlan } = require('../services/subscription');
 const { batasPaket } = require('../config/subscription');
 const { buatPdfRancangan } = require('../services/pdf');
 const { bisaMenggunakanDekorasi, namaKontributor } = require('../services/dekorasiAuth');
-const { ambilKatalogUntukGemini, buatAksiAiWorkspace } = require('../services/gemini');
+const geminiService = require('../services/gemini');
+const {
+  isFiniteNumber,
+  ambilDimensiVenue,
+  validasiItem2D,
+  validasiItem3D,
+  validasiWall3D,
+  validasiOpening3D,
+  validasiOverlapBukaan3D,
+  validasiScene3DSettings,
+  validasiElements3D,
+} = require('../utils/venueBounds');
+
+const angkaFinite = (label = 'Nilai') =>
+  z.preprocess(
+    (val) => (isFiniteNumber(val) ? Number(val) : val),
+    z.number({
+      invalid_type_error: `${label} harus berupa angka valid`,
+      required_error: `${label} wajib diisi`,
+    }).finite(`${label} harus berupa angka finite`)
+  );
 
 const router = express.Router();
 
@@ -60,9 +80,9 @@ router.put('/:id', authWajib, muatRancangan, async (req, res) => {
     item: z.array(z.object({
       id: z.coerce.number().int().positive().optional(),
       decoration_id: z.coerce.number().int().positive('decoration_id tidak valid'),
-      posisi_x: z.coerce.number(),
-      posisi_y: z.coerce.number(),
-      rotasi: z.coerce.number().optional().default(0),
+      posisi_x: angkaFinite('posisi_x'),
+      posisi_y: angkaFinite('posisi_y'),
+      rotasi: angkaFinite('rotasi').optional().default(0),
       jumlah: z.coerce.number().int().positive('Jumlah minimal 1').optional().default(1),
     })).optional(),
   });
@@ -111,7 +131,8 @@ router.put('/:id', authWajib, muatRancangan, async (req, res) => {
       });
       dekorasiMap = new Map(dekorasiList.map((d) => [d.id, d]));
 
-      for (const i of parsed.data.item) {
+      for (let idx = 0; idx < parsed.data.item.length; idx++) {
+        const i = parsed.data.item[idx];
         const d = dekorasiMap.get(i.decoration_id);
         if (!d) {
           return res.status(400).json({ pesan: `Dekorasi dengan ID ${i.decoration_id} tidak ditemukan.` });
@@ -130,6 +151,16 @@ router.put('/:id', authWajib, muatRancangan, async (req, res) => {
           }
           return res.status(403).json({
             pesan: `Dekorasi "${d.nama_dekorasi}" bersifat privat dan tidak dapat digunakan dalam rancangan.`,
+          });
+        }
+
+        // Validasi batas fisik venue sisi backend (memperhitungkan dimensi dekorasi dari DB & rotasi AABB)
+        const cekBatas = validasiItem2D(i, d, req.rancangan.Project, idx);
+        if (!cekBatas.ok) {
+          return res.status(400).json({
+            pesan: cekBatas.pesan,
+            field: cekBatas.field,
+            item_index: idx,
           });
         }
       }
@@ -251,9 +282,9 @@ router.put('/:id/scene3d', authWajib, muatRancangan, async (req, res) => {
   const skemaItem3d = z.object({
     id: z.coerce.number().int().positive().optional(),
     decoration_id: z.coerce.number().int().positive(),
-    posisi_x: z.coerce.number(),
-    posisi_y: z.coerce.number(),
-    rotasi: z.coerce.number().optional().default(0),
+    posisi_x: angkaFinite('posisi_x'),
+    posisi_y: angkaFinite('posisi_y'),
+    rotasi: angkaFinite('rotasi').optional().default(0),
     jumlah: z.coerce.number().int().positive().optional().default(1),
     transform_3d: z.record(z.string(), z.any()).nullable().optional(),
   });
@@ -269,6 +300,26 @@ router.put('/:id/scene3d', authWajib, muatRancangan, async (req, res) => {
     return res.status(400).json({ pesan: parsed.error.issues[0].message });
   }
 
+  // Validasi scene_3d_settings (dimensi lantai & angka finite)
+  if (parsed.data.scene_3d_settings) {
+    const venue = ambilDimensiVenue(req.rancangan.Project);
+    if (!venue.ok) {
+      return res.status(400).json({ pesan: venue.pesan, field: 'venue' });
+    }
+    const cekSettings = validasiScene3DSettings(parsed.data.scene_3d_settings, venue.venueW, venue.venueD);
+    if (!cekSettings.ok) {
+      return res.status(400).json({ pesan: cekSettings.pesan, field: cekSettings.field });
+    }
+  }
+
+  // Validasi geometri & batas venue elemen 3D (tembok, pintu, jendela, plafon, primitive) sebelum transaksi
+  if (parsed.data.elements !== undefined && parsed.data.elements.length > 0) {
+    const cekElemen = validasiElements3D(parsed.data.elements, req.rancangan.Project);
+    if (!cekElemen.ok) {
+      return res.status(400).json({ pesan: cekElemen.pesan, field: cekElemen.field });
+    }
+  }
+
   // Validasi items dekorasi jika dikirim
   let itemsToUpdate = [];
   let itemsToCreate = [];
@@ -282,7 +333,8 @@ router.put('/:id/scene3d', authWajib, muatRancangan, async (req, res) => {
     const decList = decIds.length > 0 ? await Decoration.findAll({ where: { id: { [Op.in]: decIds } } }) : [];
     const decMap = new Map(decList.map((d) => [d.id, d]));
 
-    for (const i of parsed.data.items) {
+    for (let idx = 0; idx < parsed.data.items.length; idx++) {
+      const i = parsed.data.items[idx];
       if (i.id !== undefined && !existingItemMap.has(i.id)) {
         return res.status(400).json({ pesan: `DesignItem ID ${i.id} tidak ditemukan pada rancangan ini.` });
       }
@@ -295,6 +347,16 @@ router.put('/:id/scene3d', authWajib, muatRancangan, async (req, res) => {
       if (!sama && !bisaMenggunakanDekorasi(req.user, d)) {
         return res.status(d.is_active ? 403 : 400).json({
           pesan: `Dekorasi "${d.nama_dekorasi}" tidak dapat digunakan dalam rancangan.`,
+        });
+      }
+
+      // Validasi batas fisik venue sisi backend untuk dekorasi 3D
+      const cekBatas3D = validasiItem3D(i, d, req.rancangan.Project, idx);
+      if (!cekBatas3D.ok) {
+        return res.status(400).json({
+          pesan: cekBatas3D.pesan,
+          field: cekBatas3D.field,
+          item_index: idx,
         });
       }
 
@@ -585,16 +647,22 @@ router.post('/:id/ai-asset', authWajib, muatRancangan, async (req, res) => {
   const skema = z.object({
     prompt: z.string().min(2, 'Tuliskan permintaan aset atau penataan untuk AI.'),
     allow_custom: z.coerce.boolean().optional().default(true),
+    mode: z.enum(['2d', '3d']).optional().default('3d'),
   });
   const parsed = skema.safeParse(req.body || {});
   if (!parsed.success) {
     return res.status(400).json({ pesan: parsed.error.issues[0].message });
   }
 
-  const katalog = await ambilKatalogUntukGemini(req.user.id);
+  const venue = ambilDimensiVenue(req.rancangan.Project);
+  if (!venue.ok) {
+    return res.status(400).json({ pesan: venue.pesan });
+  }
+
+  const katalog = await geminiService.ambilKatalogUntukGemini(req.user.id);
   const katalogMap = new Map(katalog.map((d) => [d.id, d]));
 
-  const hasilAi = await buatAksiAiWorkspace({
+  const hasilAi = await geminiService.buatAksiAiWorkspace({
     prompt: parsed.data.prompt,
     proyek: req.rancangan.Project,
     katalog,
@@ -602,18 +670,66 @@ router.post('/:id/ai-asset', authWajib, muatRancangan, async (req, res) => {
     allowCustom: parsed.data.allow_custom,
   });
 
-  const venueW = Math.max(100, Number(req.rancangan.Project?.panjang_venue || 15) * 100);
-  const venueH = Math.max(100, Number(req.rancangan.Project?.lebar_venue || 10) * 100);
+  const daftarAksi = Array.isArray(hasilAi?.aksi) ? hasilAi.aksi : [];
+  if (daftarAksi.length === 0) {
+    return res.status(400).json({
+      pesan: 'AI tidak menghasilkan aksi valid yang dapat diterapkan pada rancangan.',
+    });
+  }
+
+  const venueW = venue.venueW; // meter
+  const venueD = venue.venueD; // meter
+  const venueWCm = venue.venueWidthCm;
+  const venueDCm = venue.venueHeightCm;
   const aksiDiterapkan = [];
+
+  class AiActionValidationError extends Error {
+    constructor(message) {
+      super(message);
+      this.statusCode = 400;
+    }
+  }
+
+  const clampWallCoord = (val, halfSpan, thickness) => {
+    const safeHalf = Math.max(0, Math.floor(Math.max(0, halfSpan - thickness / 2) * 10000) / 10000);
+    return Number(Math.max(-safeHalf, Math.min(safeHalf, val)).toFixed(4));
+  };
 
   try {
     await sequelize.transaction(async (t) => {
-      for (const act of hasilAi.aksi || []) {
+      // Muat tembok 3D eksisting untuk resolusi parent_id pintu/jendela
+      const existingWalls = await Design3DElement.findAll({
+        where: { design_id: req.rancangan.id, element_type: 'wall' },
+        order: [['id', 'ASC']],
+        transaction: t,
+      });
+
+      const wallResolver = new Map(); // string(id or temp_id) -> { element, metrics }
+      let lastWallEntry = null;
+
+      for (const ew of existingWalls) {
+        const check = validasiWall3D(ew, venueW, venueD);
+        const g = ew.geometry_data || {};
+        const fallbackLen = Math.max(0.2, Math.hypot((g.endX ?? 3) - (g.startX ?? 0), (g.endZ ?? 0) - (g.startZ ?? 0)));
+        const metrics = check.ok ? check.wallMetrics : { length: fallbackLen, height: Number(g.height || 3), thickness: Number(g.thickness || 0.15) };
+        const entry = { element: ew, metrics };
+        wallResolver.set(String(ew.id), entry);
+        lastWallEntry = entry;
+      }
+
+      for (const act of daftarAksi) {
+        if (!act || !['add_existing', 'create_and_add', 'add_structure'].includes(act.jenis)) {
+          throw new AiActionValidationError(`Jenis aksi AI tidak valid: "${act?.jenis || 'kosong'}".`);
+        }
+
         if (act.jenis === 'add_existing') {
-          const dek = katalogMap.get(Number(act.decoration_id));
-          if (!dek) continue;
-          const maxX = Math.max(0, venueW - Number(dek.panjang || 100));
-          const maxY = Math.max(0, venueH - Number(dek.lebar || 100));
+          const dekId = Number(act.decoration_id);
+          const dek = katalogMap.get(dekId);
+          if (!dek) {
+            throw new AiActionValidationError(`Dekorasi dengan ID ${act.decoration_id} tidak ditemukan atau tidak dapat diakses.`);
+          }
+          const maxX = Math.max(0, venueWCm - Number(dek.panjang || 100));
+          const maxY = Math.max(0, venueDCm - Number(dek.lebar || 100));
           const px = Math.round(Math.max(0, Math.min(Number(act.posisi_x || 0), maxX)));
           const py = Math.round(Math.max(0, Math.min(Number(act.posisi_y || 0), maxY)));
           const rot = ((Math.round(Number(act.rotasi || 0)) % 360) + 360) % 360;
@@ -637,7 +753,10 @@ router.post('/:id/ai-asset', authWajib, muatRancangan, async (req, res) => {
             design_item_id: itemBaru.id,
             alasan: act.alasan || 'Ditambahkan dari katalog WedSpace.',
           });
-        } else if (act.jenis === 'create_and_add' && parsed.data.allow_custom && act.custom_dekorasi) {
+        } else if (act.jenis === 'create_and_add') {
+          if (!parsed.data.allow_custom || !act.custom_dekorasi) {
+            throw new AiActionValidationError('Aksi pembuatan dekorasi custom tidak diizinkan atau data custom_dekorasi kosong.');
+          }
           const c = act.custom_dekorasi;
           const panjang = Math.max(20, Math.min(2000, Number(c.panjang || 150)));
           const lebar = Math.max(20, Math.min(2000, Number(c.lebar || 100)));
@@ -658,8 +777,8 @@ router.post('/:id/ai-asset', authWajib, muatRancangan, async (req, res) => {
             model_3d_source: 'placeholder',
           }, { transaction: t });
 
-          const maxX = Math.max(0, venueW - panjang);
-          const maxY = Math.max(0, venueH - lebar);
+          const maxX = Math.max(0, venueWCm - panjang);
+          const maxY = Math.max(0, venueDCm - lebar);
           const px = Math.round(Math.max(0, Math.min(Number(act.posisi_x || maxX / 2), maxX)));
           const py = Math.round(Math.max(0, Math.min(Number(act.posisi_y || maxY / 2), maxY)));
           const rot = ((Math.round(Number(act.rotasi || 0)) % 360) + 360) % 360;
@@ -684,41 +803,240 @@ router.post('/:id/ai-asset', authWajib, muatRancangan, async (req, res) => {
             design_item_id: itemBaru.id,
             alasan: act.alasan || 'Aset custom baru dibuat di Katalog Saya dan ditempatkan ke venue.',
           });
-        } else if (act.jenis === 'add_structure' && act.struktur) {
+        } else if (act.jenis === 'add_structure') {
           const s = act.struktur;
-          const tipe = ['wall', 'door', 'window'].includes(s.tipe) ? s.tipe : 'wall';
-          const panjang = Math.max(40, Math.min(venueW, Number(s.panjang || (tipe === 'door' ? 120 : 300))));
-          const tebal = Math.max(8, Math.min(60, Number(s.tebal || 15)));
-          const tinggi = Math.max(50, Math.min(600, Number(s.tinggi || (tipe === 'door' ? 220 : 300))));
-          const px = Math.round(Math.max(0, Math.min(Number(act.posisi_x || 0), Math.max(0, venueW - panjang))));
-          const py = Math.round(Math.max(0, Math.min(Number(act.posisi_y || 0), Math.max(0, venueH - tebal))));
-          const rot = ((Math.round(Number(act.rotasi || 0)) % 360) + 360) % 360;
+          if (!s || typeof s !== 'object') {
+            throw new AiActionValidationError('Data struktur AI kosong atau tidak valid.');
+          }
+          if (!['wall', 'door', 'window'].includes(s.tipe)) {
+            throw new AiActionValidationError(`Tipe struktur AI tidak didukung: "${s.tipe}". Gunakan wall, door, atau window.`);
+          }
 
-          const strBaru = await DesignStructure.create({
-            design_id: req.rancangan.id,
-            tipe,
-            label: String(s.label || (tipe === 'door' ? 'Pintu' : 'Tembok')).slice(0, 120),
-            posisi_x: px,
-            posisi_y: py,
-            panjang,
-            tebal,
-            tinggi,
-            rotasi: rot,
-            warna: s.warna || (tipe === 'door' ? '#7F1125' : '#EFE7DD'),
-          }, { transaction: t });
+          const tipe = s.tipe;
+          const label = String(s.label || (tipe === 'door' ? 'Pintu AI' : tipe === 'window' ? 'Jendela AI' : 'Tembok AI')).slice(0, 120);
+          const tempId = act.temp_id || s.temp_id || null;
 
-          aksiDiterapkan.push({
-            jenis: 'add_structure',
-            nama: strBaru.label,
-            tipe: strBaru.tipe,
-            structure_id: strBaru.id,
-            alasan: act.alasan || 'Struktur ruangan ditambahkan ke venue.',
-          });
+          if (tipe === 'wall') {
+            let geo;
+            if (s.geometry_data && isFiniteNumber(s.geometry_data.startX) && isFiniteNumber(s.geometry_data.startZ) && isFiniteNumber(s.geometry_data.endX) && isFiniteNumber(s.geometry_data.endZ)) {
+              const g = s.geometry_data;
+              const thickness = isFiniteNumber(g.thickness) ? Number(g.thickness) : 0.15;
+              const height = isFiniteNumber(g.height) ? Number(g.height) : 3.0;
+              geo = {
+                startX: Number(g.startX),
+                startZ: Number(g.startZ),
+                endX: Number(g.endX),
+                endZ: Number(g.endZ),
+                height,
+                thickness,
+                length: Number(Math.hypot(Number(g.endX) - Number(g.startX), Number(g.endZ) - Number(g.startZ)).toFixed(2)),
+              };
+            } else {
+              // Konversi format cm (posisi_x, posisi_y, panjang, tebal, tinggi, rotasi) -> meter 3D
+              const panjangM = Math.max(0.5, Math.min(venueW - 0.3, (isFiniteNumber(s.panjang) ? Number(s.panjang) : 300) / 100));
+              const tebalM = Math.max(0.08, Math.min(0.6, (isFiniteNumber(s.tebal) ? Number(s.tebal) : 15) / 100));
+              const tinggiM = Math.max(0.5, Math.min(6, (isFiniteNumber(s.tinggi) ? Number(s.tinggi) : 300) / 100));
+              const rotRad = (((isFiniteNumber(act.rotasi) ? Number(act.rotasi) : 0) % 360) * Math.PI) / 180;
+              const rawStartX = -venueW / 2 + (isFiniteNumber(act.posisi_x) ? Number(act.posisi_x) : venueWCm / 2 - (panjangM * 50)) / 100;
+              const rawStartZ = -venueD / 2 + (isFiniteNumber(act.posisi_y) ? Number(act.posisi_y) : venueDCm / 2) / 100;
+              const startX = clampWallCoord(rawStartX, venueW / 2, tebalM);
+              const startZ = clampWallCoord(rawStartZ, venueD / 2, tebalM);
+              const endX = clampWallCoord(startX + panjangM * Math.cos(rotRad), venueW / 2, tebalM);
+              const endZ = clampWallCoord(startZ + panjangM * Math.sin(rotRad), venueD / 2, tebalM);
+              geo = {
+                startX,
+                startZ,
+                endX,
+                endZ,
+                height: Number(tinggiM.toFixed(2)),
+                thickness: Number(tebalM.toFixed(2)),
+                length: Number(Math.hypot(endX - startX, endZ - startZ).toFixed(2)),
+              };
+            }
+
+            const candidateWall = { element_type: 'wall', name: label, geometry_data: geo };
+            const cekWall = validasiWall3D(candidateWall, venueW, venueD);
+            if (!cekWall.ok) {
+              throw new AiActionValidationError(cekWall.pesan);
+            }
+
+            const elWall = await Design3DElement.create({
+              design_id: req.rancangan.id,
+              parent_id: null,
+              element_type: 'wall',
+              name: label,
+              geometry_data: geo,
+              material_data: s.material_data || { color: s.warna || '#F3EFEA', roughness: 0.72, texturePreset: 'plaster' },
+              is_visible: true,
+              is_locked: false,
+            }, { transaction: t });
+
+            const entry = { element: elWall, metrics: cekWall.wallMetrics };
+            wallResolver.set(String(elWall.id), entry);
+            if (tempId) wallResolver.set(String(tempId), entry);
+            lastWallEntry = entry;
+
+            // Sinkronisasi opsional ke tabel legacy DesignStructure bila diminta dari mode 2D
+            if (parsed.data.mode === '2d') {
+              await DesignStructure.create({
+                design_id: req.rancangan.id,
+                tipe: 'wall',
+                label,
+                posisi_x: Math.round((geo.startX + venueW / 2) * 100),
+                posisi_y: Math.round((geo.startZ + venueD / 2) * 100),
+                panjang: Math.round(cekWall.wallMetrics.length * 100),
+                tebal: Math.round(geo.thickness * 100),
+                tinggi: Math.round(geo.height * 100),
+                rotasi: ((Math.round((Math.atan2(geo.endZ - geo.startZ, geo.endX - geo.startX) * 180) / Math.PI) % 360) + 360) % 360,
+                warna: s.warna || '#EFE7DD',
+              }, { transaction: t });
+            }
+
+            aksiDiterapkan.push({
+              jenis: 'add_structure',
+              nama: elWall.name,
+              tipe: 'wall',
+              element_3d_id: elWall.id,
+              structure_id: elWall.id,
+              alasan: act.alasan || 'Tembok 3D ditambahkan ke venue.',
+            });
+          } else {
+            // Door atau Window: wajib memiliki tembok induk (parent_id) yang valid
+            const requestedParent = act.parent_id ?? s.parent_id ?? null;
+            let hostEntry = null;
+
+            if (requestedParent !== null && requestedParent !== undefined && String(requestedParent).trim() !== '') {
+              hostEntry = wallResolver.get(String(requestedParent)) || null;
+              if (!hostEntry) {
+                throw new AiActionValidationError(`${label}: tembok induk (parent_id: "${requestedParent}") tidak ditemukan.`);
+              }
+            } else if (lastWallEntry) {
+              hostEntry = lastWallEntry;
+            } else {
+              // Jika venue belum memiliki tembok sama sekali, buatkan segmen tembok induk secara atomik
+              const rawLenM = Math.max(2.6, Math.min(venueW - 0.4, ((isFiniteNumber(s.panjang) ? Number(s.panjang) : 140) / 100) + 1.6));
+              const thicknessM = 0.15;
+              const startX = clampWallCoord(-rawLenM / 2, venueW / 2, thicknessM);
+              const endX = clampWallCoord(rawLenM / 2, venueW / 2, thicknessM);
+              const wallZ = clampWallCoord(-venueD / 2 + 0.25, venueD / 2, thicknessM);
+              const autoGeo = {
+                startX,
+                startZ: wallZ,
+                endX,
+                endZ: wallZ,
+                height: 3.0,
+                thickness: thicknessM,
+                length: Number(Math.hypot(endX - startX, 0).toFixed(2)),
+              };
+              const cekAutoWall = validasiWall3D({ element_type: 'wall', name: 'Tembok Induk AI', geometry_data: autoGeo }, venueW, venueD);
+              if (!cekAutoWall.ok) {
+                throw new AiActionValidationError(cekAutoWall.pesan);
+              }
+              const autoWall = await Design3DElement.create({
+                design_id: req.rancangan.id,
+                parent_id: null,
+                element_type: 'wall',
+                name: 'Tembok Induk AI',
+                geometry_data: autoGeo,
+                material_data: { color: '#F3EFEA', roughness: 0.72, texturePreset: 'plaster' },
+                is_visible: true,
+                is_locked: false,
+              }, { transaction: t });
+              hostEntry = { element: autoWall, metrics: cekAutoWall.wallMetrics };
+              wallResolver.set(String(autoWall.id), hostEntry);
+              lastWallEntry = hostEntry;
+            }
+
+            const gOp = s.geometry_data || {};
+            const toMeters = (v, defM) => {
+              if (!isFiniteNumber(v)) return defM;
+              const n = Number(v);
+              return n > 10 ? Number((n / 100).toFixed(2)) : n;
+            };
+            const width = isFiniteNumber(gOp.width) ? Number(gOp.width) : toMeters(s.panjang, tipe === 'door' ? 1.2 : 1.4);
+            const height = isFiniteNumber(gOp.height) ? Number(gOp.height) : toMeters(s.tinggi, tipe === 'door' ? 2.15 : 1.2);
+            const offsetRatio = isFiniteNumber(gOp.offsetRatio) ? Number(gOp.offsetRatio) : 0.5;
+            const sillHeight = tipe === 'window'
+              ? (isFiniteNumber(gOp.sillHeight) ? Number(gOp.sillHeight) : 0.9)
+              : 0;
+
+            const opGeo = tipe === 'door'
+              ? { width, height, offsetRatio, openDirection: gOp.openDirection || 'in' }
+              : { width, height, sillHeight, offsetRatio };
+
+            const cekOp = validasiOpening3D({ element_type: tipe, name: label, geometry_data: opGeo }, hostEntry.metrics);
+            if (!cekOp.ok) {
+              throw new AiActionValidationError(cekOp.pesan);
+            }
+
+            // Validasi overlap terhadap bukaan lain pada tembok induk yang sama
+            const existingHostOpenings = await Design3DElement.findAll({
+              where: {
+                design_id: req.rancangan.id,
+                parent_id: hostEntry.element.id,
+                element_type: { [Op.in]: ['door', 'window'] },
+              },
+              transaction: t,
+            });
+            const intervalsOnHost = [cekOp.interval];
+            for (const eo of existingHostOpenings) {
+              const rEo = validasiOpening3D(eo, hostEntry.metrics);
+              if (rEo.ok && rEo.interval) intervalsOnHost.push(rEo.interval);
+            }
+            const cekOverlapAi = validasiOverlapBukaan3D(intervalsOnHost);
+            if (!cekOverlapAi.ok) {
+              throw new AiActionValidationError(cekOverlapAi.pesan);
+            }
+
+            const elOp = await Design3DElement.create({
+              design_id: req.rancangan.id,
+              parent_id: hostEntry.element.id,
+              element_type: tipe,
+              name: label,
+              geometry_data: opGeo,
+              material_data: s.material_data || { color: s.warna || (tipe === 'door' ? '#7F1125' : '#BFDBFE') },
+              is_visible: true,
+              is_locked: false,
+            }, { transaction: t });
+
+            if (parsed.data.mode === '2d') {
+              await DesignStructure.create({
+                design_id: req.rancangan.id,
+                tipe,
+                label,
+                posisi_x: Math.round(Math.max(0, Math.min(Number(act.posisi_x || venueWCm / 2), venueWCm))),
+                posisi_y: Math.round(Math.max(0, Math.min(Number(act.posisi_y || 0), venueDCm))),
+                panjang: Math.round(width * 100),
+                tebal: Math.round(hostEntry.metrics.thickness * 100),
+                tinggi: Math.round(height * 100),
+                rotasi: 0,
+                warna: s.warna || (tipe === 'door' ? '#7F1125' : '#D4E4F7'),
+              }, { transaction: t });
+            }
+
+            aksiDiterapkan.push({
+              jenis: 'add_structure',
+              nama: elOp.name,
+              tipe,
+              element_3d_id: elOp.id,
+              parent_id: hostEntry.element.id,
+              structure_id: elOp.id,
+              alasan: act.alasan || `${tipe === 'door' ? 'Pintu' : 'Jendela'} 3D ditambahkan pada tembok induk.`,
+            });
+          }
         }
+      }
+
+      if (aksiDiterapkan.length === 0) {
+        throw new AiActionValidationError('Tidak ada aksi AI valid yang dapat diterapkan.');
       }
     });
   } catch (err) {
-    return res.status(500).json({ pesan: 'Gagal menerapkan aksi AI ke rancangan.', detail: err.message });
+    const status = err.statusCode || 500;
+    return res.status(status).json({
+      pesan: status === 400 ? err.message : 'Gagal menerapkan aksi AI ke rancangan.',
+      detail: err.message,
+    });
   }
 
   const segar = await Design.findByPk(req.rancangan.id, {

@@ -42,6 +42,7 @@ async function kirimPrompt(teksOpsional = null) {
       body: JSON.stringify({
         prompt,
         allow_custom: allowCustom.value,
+        mode: props.mode,
       }),
     })
     const body = await res.json().catch(() => ({}))

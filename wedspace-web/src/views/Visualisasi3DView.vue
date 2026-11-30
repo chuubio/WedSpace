@@ -21,7 +21,18 @@ import {
   buildCeilingGroup,
   buildPrimitiveGroup,
   buildStandardMaterial,
+  evictUnusedPbrTextures,
+  DEFAULT_WALL_THICKNESS,
+  clampWallPointToVenue,
+  clampWallGeometryToVenue,
+  validateWallOpenings,
 } from '../utils/workspace3d/WallGeometry'
+import {
+  markAsCachedModel,
+  safeDisposeMaterial,
+  disposeObject3D,
+  disposeGltfCache,
+} from '../utils/workspace3d/ResourceManager'
 
 const route = useRoute()
 const router = useRouter()
@@ -138,6 +149,7 @@ let raycaster = null
 let resizeObserver = null
 let lastCanvasWidth = 0
 let lastCanvasHeight = 0
+let rebuildVersion = 0
 let pointerDownPos = { x: 0, y: 0 }
 const interactiveMeshes = []
 const objectGroupMap = new Map() // "item:<id>" or "element:<id>" -> THREE.Object3D
@@ -423,8 +435,9 @@ function applySceneSettings() {
 
   const f = sceneSettings.value.floor
   if (floorMesh) {
-    floorMesh.material?.dispose?.()
+    const prevFloorMat = floorMesh.material
     floorMesh.material = buildStandardMaterial(f, venueW.value / 2, venueD.value / 2)
+    safeDisposeMaterial(prevFloorMat)
   }
 
   const l = sceneSettings.value.lighting
@@ -450,21 +463,12 @@ function applySceneSettings() {
 
 async function rebuildDynamicObjects() {
   if (!scene) return
+  const currentVersion = ++rebuildVersion
   detachGizmo()
-  if (dynamicGroup) {
-    scene.remove(dynamicGroup)
-    dynamicGroup = null
-  }
-  if (highlightHelper) {
-    scene.remove(highlightHelper)
-    highlightHelper.dispose?.()
-    highlightHelper = null
-  }
-  interactiveMeshes.length = 0
-  objectGroupMap.clear()
 
-  dynamicGroup = new THREE.Group()
-  scene.add(dynamicGroup)
+  const nextGroup = new THREE.Group()
+  const nextInteractiveMeshes = []
+  const nextObjectGroupMap = new Map()
 
   // 1. Build Walls (with hosted Door & Window openings!)
   const wallEls = elements.value.filter((e) => e.element_type === 'wall')
@@ -473,13 +477,20 @@ async function rebuildDynamicObjects() {
       (e) => ['door', 'window'].includes(e.element_type) && String(e.parent_id) === String(w.id)
     )
     const wallGroup = buildWallGroup(w, hosted)
-    dynamicGroup.add(wallGroup)
-    objectGroupMap.set(`element:${w.id}`, wallGroup)
+    nextGroup.add(wallGroup)
+    nextObjectGroupMap.set(`element:${w.id}`, wallGroup)
+    if (wallGroup.userData?.openingGroups instanceof Map) {
+      for (const [opId, opGroup] of wallGroup.userData.openingGroups.entries()) {
+        nextObjectGroupMap.set(`element:${opId}`, opGroup)
+      }
+    }
     wallGroup.traverse((c) => {
       if (c.isMesh) {
-        c.userData.rootGroup = wallGroup
+        const isOpening = c.userData?.elementType === 'door' || c.userData?.elementType === 'window'
+        const opGroup = isOpening ? nextObjectGroupMap.get(`element:${c.userData.elementId}`) : null
+        c.userData.rootGroup = opGroup || wallGroup
         c.userData.kind = 'element'
-        interactiveMeshes.push(c)
+        nextInteractiveMeshes.push(c)
       }
     })
   }
@@ -487,14 +498,14 @@ async function rebuildDynamicObjects() {
   // 2. Build Ceiling & Basic Shapes
   for (const el of elements.value.filter((e) => ['ceiling', 'primitive'].includes(e.element_type))) {
     const g = el.element_type === 'ceiling' ? buildCeilingGroup(el) : buildPrimitiveGroup(el)
-    dynamicGroup.add(g)
-    objectGroupMap.set(`element:${el.id}`, g)
+    nextGroup.add(g)
+    nextObjectGroupMap.set(`element:${el.id}`, g)
     g.traverse((c) => {
       if (c.isMesh) {
         c.userData.rootGroup = g
         c.userData.kind = 'element'
         c.userData.elementId = el.id
-        interactiveMeshes.push(c)
+        nextInteractiveMeshes.push(c)
       }
     })
   }
@@ -504,11 +515,11 @@ async function rebuildDynamicObjects() {
     if (note.posisi_x === null || note.posisi_x === undefined || note.posisi_y === null || note.posisi_y === undefined) continue
     const pin = createNotePin3D(note.warna)
     pin.position.set(-venueW.value / 2 + Number(note.posisi_x) / 100, 0, -venueD.value / 2 + Number(note.posisi_y) / 100)
-    dynamicGroup.add(pin)
+    nextGroup.add(pin)
     pin.traverse((c) => {
       if (c.isMesh) {
         c.userData = { noteData: note, rootGroup: pin }
-        interactiveMeshes.push(c)
+        nextInteractiveMeshes.push(c)
       }
     })
   }
@@ -543,6 +554,13 @@ async function rebuildDynamicObjects() {
       } catch {}
     }
 
+    // Jika rebuild yang lebih baru sudah dimulai atau scene sudah dibersihkan saat await berlangsung,
+    // bersihkan nextGroup agar tidak bocor lalu hentikan rebuild usang ini.
+    if (!scene || currentVersion !== rebuildVersion) {
+      disposeObject3D(nextGroup)
+      return
+    }
+
     if (!assetGroup) {
       assetGroup = generateProceduralAsset(dek.kategori, dek.panjang, dek.lebar, dek.tinggi)
     }
@@ -556,15 +574,45 @@ async function rebuildDynamicObjects() {
     assetGroup.scale.set(sx, sy, sz)
     assetGroup.userData = { kind: 'item', itemId: item.id }
 
-    dynamicGroup.add(assetGroup)
-    objectGroupMap.set(`item:${item.id}`, assetGroup)
+    nextGroup.add(assetGroup)
+    nextObjectGroupMap.set(`item:${item.id}`, assetGroup)
     assetGroup.traverse((c) => {
       if (c.isMesh) {
         c.userData = { kind: 'item', itemId: item.id, rootGroup: assetGroup }
-        interactiveMeshes.push(c)
+        nextInteractiveMeshes.push(c)
       }
     })
   }
+
+  if (!scene || currentVersion !== rebuildVersion) {
+    disposeObject3D(nextGroup)
+    return
+  }
+
+  // Pasang group baru terlebih dahulu agar PBR texture bersama tetap ter-retain sebelum group lama di-dispose
+  const previousGroup = dynamicGroup
+  scene.add(nextGroup)
+  dynamicGroup = nextGroup
+
+  if (highlightHelper) {
+    scene.remove(highlightHelper)
+    highlightHelper.dispose?.()
+    highlightHelper = null
+  }
+
+  interactiveMeshes.length = 0
+  interactiveMeshes.push(...nextInteractiveMeshes)
+  objectGroupMap.clear()
+  for (const [k, v] of nextObjectGroupMap.entries()) {
+    objectGroupMap.set(k, v)
+  }
+
+  if (previousGroup) {
+    scene.remove(previousGroup)
+    disposeObject3D(previousGroup)
+  }
+
+  evictUnusedPbrTextures()
 
   // Re-attach highlight & gizmo if selection exists
   if (selectedRef.value) {
@@ -606,7 +654,7 @@ function load3DModel(gltfLoader, url, targetW, targetH, targetD) {
     const cleanUrl = url.split('?')[0].toLowerCase()
     const onSuccess = (root) => {
       if (!root) return reject(new Error('Model 3D kosong'))
-      const wrapper = normalizeLoadedModel(root, targetW, targetH, targetD)
+      const wrapper = markAsCachedModel(normalizeLoadedModel(root, targetW, targetH, targetD))
       gltfCache.set(cacheKey, wrapper)
       resolve(wrapper.clone(true))
     }
@@ -640,6 +688,7 @@ function applySelectionVisual(sel) {
   const obj = objectGroupMap.get(`${sel.kind}:${sel.id}`)
   if (!obj) return
 
+  obj.updateWorldMatrix(true, true)
   highlightHelper = new THREE.BoxHelper(obj, 0xcf2c2f)
   scene.add(highlightHelper)
 
@@ -732,7 +781,7 @@ function updateWallPreviewLine() {
   if (!scene) return
   if (wallPreviewLine) {
     scene.remove(wallPreviewLine)
-    wallPreviewLine.geometry?.dispose?.()
+    disposeObject3D(wallPreviewLine)
     wallPreviewLine = null
   }
   if (!wallChainPoints.value.length || !wallHoverPoint.value) return
@@ -767,7 +816,7 @@ function onViewportPointerDown(e) {
 
 function onViewportPointerMove(e) {
   if (activeTool.value === 'wall' && wallChainPoints.value.length > 0) {
-    wallHoverPoint.value = raycastFloor(e)
+    wallHoverPoint.value = clampWallPointToVenue(raycastFloor(e), venueW.value, venueD.value, DEFAULT_WALL_THICKNESS)
     updateWallPreviewLine()
   }
 }
@@ -776,9 +825,9 @@ async function onViewportPointerUp(e) {
   if (Math.abs(e.clientX - pointerDownPos.x) > 5 || Math.abs(e.clientY - pointerDownPos.y) > 5) return
   if (activeTool.value === 'hand') return
 
-  // 1. Wall Drawing Mode: klik titik A -> B -> C
+  // 1. Wall Drawing Mode: klik titik A -> B -> C (clamp khusus tembok dengan inset thickness / 2)
   if (activeTool.value === 'wall') {
-    const pt = raycastFloor(e)
+    const pt = clampWallPointToVenue(raycastFloor(e), venueW.value, venueD.value, DEFAULT_WALL_THICKNESS)
     if (!pt) return
     if (wallChainPoints.value.length === 0) {
       wallChainPoints.value = [pt]
@@ -795,7 +844,11 @@ async function onViewportPointerUp(e) {
           temp_id: `temp_wall_${Date.now()}`,
           element_type: 'wall',
           name: `Tembok ${wallCount}`,
-          geometry_data: { startX: prev.x, startZ: prev.z, endX: pt.x, endZ: pt.z, length: Number(len.toFixed(2)), height: 3.0, thickness: 0.15 },
+          geometry_data: clampWallGeometryToVenue(
+            { startX: prev.x, startZ: prev.z, endX: pt.x, endZ: pt.z, length: Number(len.toFixed(2)), height: 3.0, thickness: DEFAULT_WALL_THICKNESS },
+            venueW.value,
+            venueD.value
+          ),
           material_data: { color: '#F3EFEA', roughness: 0.72, texturePreset: 'plaster' },
           is_visible: true,
           is_locked: false,
@@ -827,7 +880,6 @@ async function onViewportPointerUp(e) {
     if (['door', 'window'].includes(activeTool.value) && ud.elementType === 'wall') {
       const hostWall = elements.value.find((el) => String(el.id) === String(ud.elementId))
       if (hostWall) {
-        pushHistory()
         const g = hostWall.geometry_data || {}
         const dx = (g.endX ?? 0) - (g.startX ?? 0)
         const dz = (g.endZ ?? 0) - (g.startZ ?? 0)
@@ -846,6 +898,16 @@ async function onViewportPointerUp(e) {
           is_visible: true,
           is_locked: false,
         }
+        const existingHosted = elements.value.filter(
+          (el) => ['door', 'window'].includes(el.element_type) && String(el.parent_id) === String(hostWall.id)
+        )
+        const cekOverlap = validateWallOpenings(hostWall, [...existingHosted, newOp])
+        if (!cekOverlap.ok) {
+          errorSimpan.value = cekOverlap.pesan
+          return
+        }
+        errorSimpan.value = ''
+        pushHistory()
         elements.value.push(newOp)
         selectedRef.value = { kind: 'element', id: newOp.id }
         activeTool.value = 'select'
@@ -956,8 +1018,40 @@ async function onUpdateItem(patch) {
 }
 
 async function onUpdateElement(patch) {
+  const target = elements.value.find((e) => String(e.id) === String(patch.id))
+  if (!target) return
+
+  const candidate = { ...target, ...patch }
+  if (candidate.element_type === 'wall' && patch.geometry_data) {
+    candidate.geometry_data = clampWallGeometryToVenue(candidate.geometry_data, venueW.value, venueD.value)
+    // Pastikan perubahan dimensi tembok tidak membuat pintu/jendela yang menempel saling overlap atau keluar tembok
+    const hosted = elements.value.filter(
+      (el) => ['door', 'window'].includes(el.element_type) && String(el.parent_id) === String(candidate.id)
+    )
+    if (hosted.length > 0) {
+      const cekWallOps = validateWallOpenings(candidate, hosted)
+      if (!cekWallOps.ok) {
+        errorSimpan.value = cekWallOps.pesan
+        return
+      }
+    }
+  } else if (['door', 'window'].includes(candidate.element_type) && patch.geometry_data) {
+    const hostWall = elements.value.find((e) => e.element_type === 'wall' && String(e.id) === String(candidate.parent_id))
+    if (hostWall) {
+      const siblingOpenings = elements.value
+        .filter((el) => ['door', 'window'].includes(el.element_type) && String(el.parent_id) === String(hostWall.id))
+        .map((el) => (String(el.id) === String(candidate.id) ? candidate : el))
+      const cekOps = validateWallOpenings(hostWall, siblingOpenings)
+      if (!cekOps.ok) {
+        errorSimpan.value = cekOps.pesan
+        return
+      }
+    }
+  }
+
+  errorSimpan.value = ''
   pushHistory()
-  elements.value = elements.value.map((e) => (String(e.id) === String(patch.id) ? { ...e, ...patch } : e))
+  elements.value = elements.value.map((e) => (String(e.id) === String(patch.id) ? candidate : e))
   isDirty.value = true
   await rebuildDynamicObjects()
 }
@@ -965,11 +1059,19 @@ async function onUpdateElement(patch) {
 async function onApplyAllWalls(sourceWall) {
   pushHistory()
   const h = sourceWall.geometry_data?.height || 3
-  const t = sourceWall.geometry_data?.thickness || 0.15
+  const t = sourceWall.geometry_data?.thickness || DEFAULT_WALL_THICKNESS
   const mat = { ...(sourceWall.material_data || {}) }
   elements.value = elements.value.map((e) =>
     e.element_type === 'wall'
-      ? { ...e, geometry_data: { ...(e.geometry_data || {}), height: h, thickness: t }, material_data: { ...mat } }
+      ? {
+          ...e,
+          geometry_data: clampWallGeometryToVenue(
+            { ...(e.geometry_data || {}), height: h, thickness: t },
+            venueW.value,
+            venueD.value
+          ),
+          material_data: { ...mat },
+        }
       : e
   )
   isDirty.value = true
@@ -1241,6 +1343,7 @@ async function onAiApplied3D(fresh) {
     transform_3d: di.transform_3d || { elevationY: 0, rotX: 0, rotZ: 0, scaleX: 1, scaleY: 1, scaleZ: 1, isVisible: true, isLocked: false },
     Decoration: di.Decoration || {},
   }))
+  elements.value = (fresh.Design3DElements || []).map((el) => ({ ...el }))
   await rebuildDynamicObjects()
   pesanSukses.value = 'Aksi AI Workspace 3D diterapkan!'
   setTimeout(() => { pesanSukses.value = '' }, 3000)
@@ -1376,6 +1479,7 @@ function onBeforeUnload(e) {
 }
 
 function cleanupThreeScene() {
+  rebuildVersion += 1
   if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null }
   if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null }
   window.removeEventListener('resize', onWindowResize)
@@ -1391,15 +1495,22 @@ function cleanupThreeScene() {
     envRenderTarget.dispose()
     envRenderTarget = null
   }
-  if (scene) {
-    scene.traverse((o) => {
-      o.geometry?.dispose?.()
-      if (o.material) {
-        if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose())
-        else o.material.dispose()
-      }
-    })
+  if (highlightHelper) {
+    scene?.remove(highlightHelper)
+    highlightHelper.dispose?.()
+    highlightHelper = null
   }
+  if (scene) {
+    disposeObject3D(scene)
+    scene = null
+  }
+  dynamicGroup = null
+  floorMesh = null
+  gridHelper = null
+  borderLine = null
+  wallPreviewLine = null
+  disposeGltfCache(gltfCache)
+  evictUnusedPbrTextures(0)
   if (renderer) {
     renderer.dispose()
     renderer.forceContextLoss()
@@ -1408,7 +1519,6 @@ function cleanupThreeScene() {
   }
   interactiveMeshes.length = 0
   objectGroupMap.clear()
-  gltfCache.clear()
 }
 
 onMounted(() => {

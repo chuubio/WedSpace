@@ -1,6 +1,299 @@
 import * as THREE from 'three'
 
 const pbrCache = new Map()
+let maxPbrCacheSize = 24
+let pbrAccessCounter = 0
+let pbrStatsCreated = 0
+let pbrStatsDisposed = 0
+
+function createOffscreenCanvas(size) {
+  if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    const c = document.createElement('canvas')
+    c.width = size
+    c.height = size
+    return c
+  }
+  // Fallback ringan untuk environment non-DOM (unit test Node.js)
+  const noop = () => {}
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    fillRect: noop,
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    bezierCurveTo: noop,
+    stroke: noop,
+    createRadialGradient: () => ({ addColorStop: noop }),
+  }
+  return { width: size, height: size, getContext: () => ctx }
+}
+
+export function makePbrCacheKey(preset = 'none', baseColor = '#EDE4D8', repeatX = 4, repeatY = 4, rotationDeg = 0) {
+  const normPreset = String(preset || 'none').trim().toLowerCase()
+  const normColor = String(baseColor || '#EDE4D8').trim().toUpperCase()
+  const rx = Math.max(0.5, Number(repeatX) || 1).toFixed(2)
+  const ry = Math.max(0.5, Number(repeatY) || 1).toFixed(2)
+  const rot = ((Math.round(Number(rotationDeg) || 0) % 360) + 360) % 360
+  return `${normPreset}|${normColor}|${rx}|${ry}|${rot}`
+}
+
+export function setPbrCacheLimit(limit) {
+  maxPbrCacheSize = Math.max(0, Math.floor(Number(limit) || 0))
+  evictUnusedPbrTextures()
+}
+
+export function retainPbrTexture(key) {
+  if (!key) return false
+  const entry = pbrCache.get(key)
+  if (!entry || entry.disposed) return false
+  entry.refCount += 1
+  entry.lastUsed = ++pbrAccessCounter
+  return true
+}
+
+export function releasePbrTexture(key) {
+  if (!key) return false
+  const entry = pbrCache.get(key)
+  if (!entry || entry.disposed) return false
+  entry.refCount = Math.max(0, entry.refCount - 1)
+  entry.lastUsed = ++pbrAccessCounter
+  if (pbrCache.size > maxPbrCacheSize) {
+    evictUnusedPbrTextures()
+  }
+  return true
+}
+
+function disposePbrEntry(entry) {
+  if (!entry || entry.disposed) return false
+  entry.disposed = true
+  entry.map?.dispose?.()
+  entry.bumpMap?.dispose?.()
+  entry.roughnessMap?.dispose?.()
+  pbrStatsDisposed += 3
+  return true
+}
+
+/**
+ * Bebaskan entry PBR cache yang tidak lagi dipakai (refCount === 0)
+ * dengan urutan Least Recently Used hingga jumlah cache <= maxKeep.
+ */
+export function evictUnusedPbrTextures(maxKeep = maxPbrCacheSize) {
+  const targetMax = Math.max(0, Math.floor(Number(maxKeep) || 0))
+  if (pbrCache.size <= targetMax) return 0
+
+  const unused = []
+  for (const entry of pbrCache.values()) {
+    if (entry.refCount <= 0 && !entry.disposed) {
+      unused.push(entry)
+    }
+  }
+  unused.sort((a, b) => a.lastUsed - b.lastUsed)
+
+  let evicted = 0
+  for (const entry of unused) {
+    if (pbrCache.size <= targetMax) break
+    pbrCache.delete(entry.key)
+    disposePbrEntry(entry)
+    evicted += 1
+  }
+  return evicted
+}
+
+export function clearPbrCache(force = false) {
+  let cleared = 0
+  for (const [key, entry] of Array.from(pbrCache.entries())) {
+    if (force || entry.refCount <= 0) {
+      pbrCache.delete(key)
+      disposePbrEntry(entry)
+      cleared += 1
+    }
+  }
+  return cleared
+}
+
+export function getPbrCacheStats() {
+  let activeCount = 0
+  let unusedCount = 0
+  for (const entry of pbrCache.values()) {
+    if (entry.refCount > 0) activeCount += 1
+    else unusedCount += 1
+  }
+  return {
+    size: pbrCache.size,
+    activeCount,
+    unusedCount,
+    maxSize: maxPbrCacheSize,
+    totalTexturesCreated: pbrStatsCreated,
+    totalTexturesDisposed: pbrStatsDisposed,
+    keys: Array.from(pbrCache.keys()),
+  }
+}
+
+export function resetPbrCacheStats() {
+  pbrStatsCreated = 0
+  pbrStatsDisposed = 0
+}
+
+export const DEFAULT_WALL_THICKNESS = 0.15
+
+/**
+ * Hitung batas aman titik tengah ujung tembok (meter) agar seluruh tembok
+ * beserta ketebalannya (thickness / 2 di setiap sisi) tetap berada di dalam venue.
+ * Konsisten dengan validasiWall3D() pada wedspace-api/src/utils/venueBounds.js.
+ */
+export function getSafeWallBounds(venueW, venueD, thickness = DEFAULT_WALL_THICKNESS) {
+  const vW = Math.max(0, Number(venueW) || 0)
+  const vD = Math.max(0, Number(venueD) || 0)
+  const maxAllowedThickness = Math.max(0.05, Math.min(5, vW || 0.05, vD || 0.05))
+  const rawThickness = Number(thickness)
+  const safeThickness = Math.max(
+    0.05,
+    Math.min(maxAllowedThickness, Number.isFinite(rawThickness) && rawThickness > 0 ? rawThickness : DEFAULT_WALL_THICKNESS)
+  )
+  const halfT = safeThickness / 2
+
+  // Bulatkan ke dalam (floor) agar tidak pernah melampaui batas akibat presisi floating-point,
+  // dan cegah rentang terbalik jika venue terlalu sempit.
+  const safeHalfW = Math.max(0, Math.floor(Math.max(0, vW / 2 - halfT) * 10000) / 10000)
+  const safeHalfD = Math.max(0, Math.floor(Math.max(0, vD / 2 - halfT) * 10000) / 10000)
+
+  return {
+    minX: -safeHalfW,
+    maxX: safeHalfW,
+    minZ: -safeHalfD,
+    maxZ: safeHalfD,
+    thickness: safeThickness,
+    exceedsVenue: vW < safeThickness || vD < safeThickness,
+  }
+}
+
+/**
+ * Clamp titik ujung tembok (x, z dalam meter) ke dalam batas aman venue dengan inset thickness / 2.
+ */
+export function clampWallPointToVenue(point, venueW, venueD, thickness = DEFAULT_WALL_THICKNESS) {
+  if (!point) return null
+  const bounds = getSafeWallBounds(venueW, venueD, thickness)
+  const rawX = Number.isFinite(Number(point.x)) ? Number(point.x) : 0
+  const rawZ = Number.isFinite(Number(point.z)) ? Number(point.z) : 0
+  return {
+    x: Number(Math.max(bounds.minX, Math.min(bounds.maxX, rawX)).toFixed(4)),
+    z: Number(Math.max(bounds.minZ, Math.min(bounds.maxZ, rawZ)).toFixed(4)),
+  }
+}
+
+/**
+ * Clamp seluruh geometry_data tembok (startX/Z, endX/Z, thickness, height) agar selalu
+ * memenuhi batas fisik venue, termasuk ketika ketebalan diubah setelah tembok dibuat.
+ */
+export function clampWallGeometryToVenue(geometryData = {}, venueW, venueD) {
+  const g = { ...geometryData }
+  const bounds = getSafeWallBounds(venueW, venueD, g.thickness)
+  const start = clampWallPointToVenue({ x: g.startX ?? 0, z: g.startZ ?? 0 }, venueW, venueD, bounds.thickness)
+  const end = clampWallPointToVenue(
+    { x: g.endX ?? (start.x + Number(g.length || 3)), z: g.endZ ?? start.z },
+    venueW,
+    venueD,
+    bounds.thickness
+  )
+  const segLen = Math.hypot(end.x - start.x, end.z - start.z)
+  const rawH = Number(g.height)
+  const safeH = Math.max(0.5, Math.min(50, Number.isFinite(rawH) && rawH > 0 ? rawH : 3.0))
+  return {
+    ...g,
+    startX: start.x,
+    startZ: start.z,
+    endX: end.x,
+    endZ: end.z,
+    thickness: Number(bounds.thickness.toFixed(4)),
+    height: safeH,
+    length: Number(Math.max(0.1, segLen).toFixed(2)),
+  }
+}
+
+const OPENING_OVERLAP_EPS = 1e-4
+
+export function getWallLength(wallElement) {
+  const geo = wallElement?.geometry_data || {}
+  const startX = Number(geo.startX || 0)
+  const startZ = Number(geo.startZ || 0)
+  const endX = Number(geo.endX ?? startX + Number(geo.length || 3))
+  const endZ = Number(geo.endZ ?? startZ)
+  return Math.max(0.2, Math.hypot(endX - startX, endZ - startZ))
+}
+
+/**
+ * Hitung interval horizontal [openingStart, openingEnd] (meter) sebuah pintu/jendela
+ * pada koordinat lokal tembok induknya (0 .. wallLength).
+ */
+export function computeOpeningInterval(opening, wallLength) {
+  const og = opening?.geometry_data || {}
+  const isDoor = opening?.element_type === 'door'
+  const width = Number(og.width ?? (isDoor ? 1.1 : 1.4))
+  const height = Number(og.height ?? (isDoor ? 2.15 : 1.2))
+  const offsetRatio = Number(og.offsetRatio ?? 0.5)
+  const sillHeight = isDoor ? 0 : Number(og.sillHeight ?? 0.9)
+  const center = offsetRatio * wallLength
+  return {
+    id: opening?.id,
+    name: opening?.name || (isDoor ? 'Pintu' : 'Jendela'),
+    type: opening?.element_type,
+    width,
+    height,
+    sillHeight,
+    offsetRatio,
+    openingStart: center - width / 2,
+    openingEnd: center + width / 2,
+  }
+}
+
+/**
+ * Validasi seluruh bukaan (pintu/jendela) pada satu tembok induk agar tidak keluar
+ * batas tembok dan tidak saling tumpang-tindih (overlap).
+ * Dua bukaan dianggap overlap jika next.openingStart < current.openingEnd - EPS.
+ * Bukaan yang tepat bersentuhan pada batasnya tetap diperbolehkan.
+ */
+export function validateWallOpenings(wallElement, openingsOnWall = []) {
+  const wallLen = getWallLength(wallElement)
+  const wallHeight = Math.max(0.5, Number(wallElement?.geometry_data?.height || 3.0))
+
+  const intervals = []
+  for (const op of openingsOnWall) {
+    const iv = computeOpeningInterval(op, wallLen)
+    if (!Number.isFinite(iv.width) || iv.width <= 0 || !Number.isFinite(iv.height) || iv.height <= 0) {
+      return { ok: false, pesan: `${iv.name}: dimensi bukaan tidak valid.` }
+    }
+    if (!Number.isFinite(iv.offsetRatio) || iv.offsetRatio <= 0 || iv.offsetRatio >= 1) {
+      return { ok: false, pesan: `${iv.name}: posisi bukaan (offsetRatio) tidak valid.` }
+    }
+    if (iv.width > wallLen + OPENING_OVERLAP_EPS) {
+      return { ok: false, pesan: `${iv.name}: lebar (${iv.width}m) melebihi panjang tembok (${wallLen.toFixed(2)}m).` }
+    }
+    if (iv.sillHeight < 0 || iv.sillHeight + iv.height > wallHeight + OPENING_OVERLAP_EPS) {
+      return { ok: false, pesan: `${iv.name}: tinggi bukaan melebihi tinggi tembok (${wallHeight}m).` }
+    }
+    if (iv.openingStart < -OPENING_OVERLAP_EPS || iv.openingEnd > wallLen + OPENING_OVERLAP_EPS) {
+      return { ok: false, pesan: `${iv.name}: posisi bukaan keluar dari panjang tembok induk.` }
+    }
+    intervals.push(iv)
+  }
+
+  intervals.sort((a, b) => a.openingStart - b.openingStart)
+  for (let i = 0; i < intervals.length - 1; i++) {
+    const current = intervals[i]
+    const next = intervals[i + 1]
+    if (next.openingStart < current.openingEnd - OPENING_OVERLAP_EPS) {
+      return {
+        ok: false,
+        pesan: `Bukaan "${next.name}" bertabrakan (overlap) dengan "${current.name}" pada tembok yang sama.`,
+        conflict: [current.id, next.id],
+      }
+    }
+  }
+
+  return { ok: true, intervals }
+}
 
 // Deterministic pseudo-random generator agar tekstur konsisten & tidak berkedip
 function seededRandom(seed) {
@@ -36,6 +329,7 @@ function configureTexture(canvas, repeatX, repeatY, rotationDeg, isColor = true)
   tex.rotation = ((Number(rotationDeg) || 0) * Math.PI) / 180
   tex.anisotropy = 8
   if (isColor) tex.colorSpace = THREE.SRGBColorSpace
+  tex.userData = { ...(tex.userData || {}), managedByPbrCache: true }
   return tex
 }
 
@@ -46,15 +340,20 @@ function configureTexture(canvas, repeatX, repeatY, rotationDeg, isColor = true)
 export function buildProceduralPBR(preset = 'none', baseColor = '#EDE4D8', repeatX = 4, repeatY = 4, rotationDeg = 0) {
   if (!preset || preset === 'none') return null
 
-  const key = `${preset}_${baseColor}_${repeatX.toFixed(1)}_${repeatY.toFixed(1)}_${rotationDeg}`
-  if (pbrCache.has(key)) return pbrCache.get(key)
+  const key = makePbrCacheKey(preset, baseColor, repeatX, repeatY, rotationDeg)
+  if (pbrCache.has(key)) {
+    const existing = pbrCache.get(key)
+    if (!existing.disposed) {
+      existing.lastUsed = ++pbrAccessCounter
+      return existing
+    }
+    pbrCache.delete(key)
+  }
 
   const size = 512
-  const colorCanvas = document.createElement('canvas')
-  const bumpCanvas = document.createElement('canvas')
-  const roughCanvas = document.createElement('canvas')
-  colorCanvas.width = bumpCanvas.width = roughCanvas.width = size
-  colorCanvas.height = bumpCanvas.height = roughCanvas.height = size
+  const colorCanvas = createOffscreenCanvas(size)
+  const bumpCanvas = createOffscreenCanvas(size)
+  const roughCanvas = createOffscreenCanvas(size)
 
   const cCtx = colorCanvas.getContext('2d')
   const bCtx = bumpCanvas.getContext('2d')
@@ -271,13 +570,19 @@ export function buildProceduralPBR(preset = 'none', baseColor = '#EDE4D8', repea
   }
 
   const result = {
+    key,
     map: configureTexture(colorCanvas, repeatX, repeatY, rotationDeg, true),
     bumpMap: configureTexture(bumpCanvas, repeatX, repeatY, rotationDeg, false),
     roughnessMap: configureTexture(roughCanvas, repeatX, repeatY, rotationDeg, false),
     bumpScale: bumpScaleMap[preset] ?? 0.02,
+    refCount: 0,
+    lastUsed: ++pbrAccessCounter,
+    disposed: false,
   }
 
+  pbrStatsCreated += 3
   pbrCache.set(key, result)
+  evictUnusedPbrTextures()
   return result
 }
 
@@ -297,7 +602,11 @@ export function buildStandardMaterial(materialData = {}, repeatX = 2, repeatY = 
   const rot = Number(materialData.textureRotation || 0)
 
   const pbr = buildProceduralPBR(preset, color, repeatX * scale, repeatY * scale, rot)
-  return new THREE.MeshStandardMaterial({
+  if (pbr?.key) {
+    retainPbrTexture(pbr.key)
+  }
+
+  const mat = new THREE.MeshStandardMaterial({
     color: pbr ? 0xffffff : new THREE.Color(color),
     map: pbr?.map || null,
     bumpMap: pbr?.bumpMap || null,
@@ -307,6 +616,16 @@ export function buildStandardMaterial(materialData = {}, repeatX = 2, repeatY = 
     metalness: Math.max(0, Math.min(1, metalness)),
     envMapIntensity: preset === 'marble' ? 0.9 : preset === 'wood' ? 0.55 : 0.35,
   })
+
+  if (pbr?.key) {
+    mat.userData = {
+      ...(mat.userData || {}),
+      pbrCacheKey: pbr.key,
+      pbrRefReleased: false,
+    }
+  }
+
+  return mat
 }
 
 /**
@@ -360,6 +679,7 @@ export function buildWallGroup(wallElement, hostedOpenings = []) {
     .sort((a, b) => a.start - b.start)
 
   // Bangun segmen tembok di sekitar bukaan sehingga bukaan benar-benar berlubang
+  const openingGroups = new Map()
   let cursor = 0
   for (const op of openings) {
     if (op.start > cursor + 0.02) {
@@ -449,14 +769,16 @@ export function buildWallGroup(wallElement, hostedOpenings = []) {
     }
 
     opGroup.position.x = centerX
+    opGroup.userData = { elementId: op.element.id, elementType: op.type, kind: 'element', isOpeningGroup: true }
     opGroup.traverse((c) => {
       if (c.isMesh) {
         c.userData = { elementId: op.element.id, elementType: op.type }
       }
     })
     group.add(opGroup)
+    openingGroups.set(String(op.element.id), opGroup)
 
-    cursor = op.end
+    cursor = Math.max(cursor, op.end)
   }
 
   // Segmen sisa setelah bukaan terakhir (atau seluruh tembok jika tanpa bukaan)
@@ -490,7 +812,7 @@ export function buildWallGroup(wallElement, hostedOpenings = []) {
   group.position.set((startX + endX) / 2, 0, (startZ + endZ) / 2)
   group.rotation.y = -Math.atan2(dz, dx)
   group.visible = wallElement.is_visible !== false
-  group.userData = { elementId: wallElement.id, elementType: 'wall' }
+  group.userData = { elementId: wallElement.id, elementType: 'wall', openingGroups }
 
   return group
 }
