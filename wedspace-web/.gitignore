@@ -44,3 +44,5 @@ __screenshots__/
 e2e/.e2e-fixtures.json
 playwright-report/
 test-results/
+
+.vercel

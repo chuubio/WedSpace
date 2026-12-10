@@ -104,9 +104,61 @@ function parseTimeoutMs(rawValue) {
 /**
  * Mengevaluasi status konfigurasi Midtrans tanpa pernah membocorkan Server Key / Signature Secret.
  */
+function isSandboxAllowedInProduction(envSource = process.env) {
+  return String(envSource.MIDTRANS_ALLOW_SANDBOX_IN_PRODUCTION || '').trim().toLowerCase() === 'true';
+}
+
+function parseSandboxAllowedEmails(envSource = process.env) {
+  const raw = String(envSource.MIDTRANS_SANDBOX_ALLOWED_EMAILS || '').trim();
+  if (!raw) return [];
+  return Array.from(
+    new Set(
+      raw
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+    )
+  );
+}
+
+/**
+ * Fail-closed allowlist untuk transaksi Midtrans Sandbox pada NODE_ENV=production.
+ * Di non-production, semua akun WO uji lokal tetap diizinkan.
+ * Di NODE_ENV=production + Sandbox mode, hanya email yang terdaftar eksplisit di
+ * MIDTRANS_SANDBOX_ALLOWED_EMAILS yang diizinkan (kosong = tolak semua).
+ */
+function isSandboxPaymentAllowedForEmail(email, envSource = process.env) {
+  const nodeEnv = String(envSource.NODE_ENV || '').trim().toLowerCase();
+  const cfg = inspectMidtransConfig(envSource);
+  if (cfg.environment !== 'sandbox') {
+    return { allowed: true, restricted: false, reason: null };
+  }
+  if (nodeEnv !== 'production') {
+    return { allowed: true, restricted: false, reason: null };
+  }
+  const allowlist = parseSandboxAllowedEmails(envSource);
+  if (allowlist.length === 0) {
+    return {
+      allowed: false,
+      restricted: true,
+      reason: 'MIDTRANS_SANDBOX_ALLOWED_EMAILS belum dikonfigurasi (fail-closed).',
+    };
+  }
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized || !allowlist.includes(normalized)) {
+    return {
+      allowed: false,
+      restricted: true,
+      reason: 'Pembayaran Mode Simulasi Sandbox hanya tersedia untuk akun uji yang ditunjuk.',
+    };
+  }
+  return { allowed: true, restricted: true, reason: null };
+}
+
 function inspectMidtransConfig(envSource = process.env) {
   const nodeEnv = String(envSource.NODE_ENV || '').trim().toLowerCase();
   const isNodeProduction = nodeEnv === 'production';
+  const allowSandboxInProd = isSandboxAllowedInProduction(envSource);
   const rawEnvironment = String(envSource.MIDTRANS_ENVIRONMENT || '').trim().toLowerCase();
   const environment = rawEnvironment || (isNodeProduction ? 'production' : 'sandbox');
 
@@ -135,8 +187,8 @@ function inspectMidtransConfig(envSource = process.env) {
     };
   }
 
-  // Fail-closed: Production dilarang keras memakai Midtrans Sandbox
-  if (isNodeProduction && environment !== 'production') {
+  // Fail-closed: Production dilarang memakai Midtrans Sandbox KECUALI opt-in eksplisit MIDTRANS_ALLOW_SANDBOX_IN_PRODUCTION=true
+  if (isNodeProduction && environment !== 'production' && !allowSandboxInProd) {
     const prodUrls = resolveAllowedMidtransUrls('production');
     return {
       ready: false,
@@ -153,6 +205,48 @@ function inspectMidtransConfig(envSource = process.env) {
       serverKey: null,
       merchantId: null,
     };
+  }
+
+  // Pada mode Sandbox di Production, tolak keras kredensial Production non-SB- dan wajibkan MIDTRANS_MERCHANT_ID
+  if (isNodeProduction && environment === 'sandbox' && allowSandboxInProd) {
+    const serverKeyInvalid = serverKey && !serverKey.startsWith('SB-');
+    const clientKeyInvalid = clientKey && !clientKey.startsWith('SB-');
+    if (serverKeyInvalid || clientKeyInvalid) {
+      const sbUrls = resolveAllowedMidtransUrls('sandbox');
+      return {
+        ready: false,
+        environment,
+        errorCode: 'MIDTRANS_PRODUCTION_KEY_FORBIDDEN_IN_SANDBOX',
+        reason: 'Kredensial Midtrans non-Sandbox (tanpa prefix SB-) ditolak saat mode Sandbox aktif.',
+        snapBaseUrl: sbUrls.snapBaseUrl,
+        snapJsUrl: sbUrls.snapJsUrl,
+        coreApiBaseUrl: sbUrls.coreApiBaseUrl,
+        timeoutMs,
+        enabledPayments: [],
+        paymentMethods: [],
+        clientKey: null,
+        serverKey: null,
+        merchantId: null,
+      };
+    }
+    if (!merchantId) {
+      const sbUrls = resolveAllowedMidtransUrls('sandbox');
+      return {
+        ready: false,
+        environment,
+        errorCode: 'MIDTRANS_MERCHANT_ID_REQUIRED',
+        reason: 'MIDTRANS_MERCHANT_ID wajib diisi saat mode Sandbox aktif pada NODE_ENV=production.',
+        snapBaseUrl: sbUrls.snapBaseUrl,
+        snapJsUrl: sbUrls.snapJsUrl,
+        coreApiBaseUrl: sbUrls.coreApiBaseUrl,
+        timeoutMs,
+        enabledPayments: [],
+        paymentMethods: [],
+        clientKey: null,
+        serverKey: null,
+        merchantId: null,
+      };
+    }
   }
 
   const allowedUrls = resolveAllowedMidtransUrls(environment);
@@ -260,7 +354,8 @@ function inspectMidtransConfig(envSource = process.env) {
 function buildMidtransCspOrigins(envSource = process.env) {
   const nodeEnv = String(envSource.NODE_ENV || '').trim().toLowerCase();
   const midtransEnv = String(envSource.MIDTRANS_ENVIRONMENT || '').trim().toLowerCase();
-  const useProduction = nodeEnv === 'production' || midtransEnv === 'production';
+  const sandboxOptIn = nodeEnv === 'production' && midtransEnv === 'sandbox' && isSandboxAllowedInProduction(envSource);
+  const useProduction = !sandboxOptIn && (nodeEnv === 'production' || midtransEnv === 'production');
   const urls = resolveAllowedMidtransUrls(useProduction ? 'production' : 'sandbox');
   return {
     environment: useProduction ? 'production' : 'sandbox',
@@ -272,7 +367,7 @@ function buildMidtransCspOrigins(envSource = process.env) {
 
 /**
  * Guard startup: pada NODE_ENV=production, tolak keras MIDTRANS_ENVIRONMENT=sandbox
- * serta validasi konfigurasi Midtrans jika pembayaran diaktifkan.
+ * kecuali MIDTRANS_ALLOW_SANDBOX_IN_PRODUCTION=true dengan kredensial Sandbox resmi.
  */
 function assertMidtransStartupSafety(envSource = process.env) {
   const nodeEnv = String(envSource.NODE_ENV || '').trim().toLowerCase();
@@ -280,7 +375,8 @@ function assertMidtransStartupSafety(envSource = process.env) {
     return { ok: true, mode: 'non-production' };
   }
   const rawEnvironment = String(envSource.MIDTRANS_ENVIRONMENT || '').trim().toLowerCase();
-  if (rawEnvironment === 'sandbox') {
+  const allowSandboxInProd = isSandboxAllowedInProduction(envSource);
+  if (rawEnvironment === 'sandbox' && !allowSandboxInProd) {
     throw createConfigError(
       'MIDTRANS_ENVIRONMENT=sandbox dilarang pada NODE_ENV=production.',
       'MIDTRANS_SANDBOX_FORBIDDEN_IN_PRODUCTION',
@@ -291,7 +387,8 @@ function assertMidtransStartupSafety(envSource = process.env) {
     String(envSource.MIDTRANS_SERVER_KEY || '').trim() ||
     String(envSource.MIDTRANS_CLIENT_KEY || '').trim() ||
     String(envSource.MIDTRANS_SIGNATURE_SECRET_KEY || '').trim() ||
-    rawEnvironment === 'production'
+    rawEnvironment === 'production' ||
+    (rawEnvironment === 'sandbox' && allowSandboxInProd)
   );
   if (hasAnyMidtransKey) {
     const cfg = inspectMidtransConfig(envSource);
@@ -307,7 +404,7 @@ function assertMidtransStartupSafety(envSource = process.env) {
       );
     }
   }
-  return { ok: true, mode: 'production' };
+  return { ok: true, mode: rawEnvironment === 'sandbox' && allowSandboxInProd ? 'production-sandbox-opt-in' : 'production' };
 }
 
 /**
@@ -348,12 +445,20 @@ function requireMidtransWebhookConfig(envSource = process.env) {
 /**
  * Mengembalikan konfigurasi publik yang aman dikirim ke frontend (TIDAK PERNAH menyertakan Server Key / Signature Secret Key).
  */
-function getPublicPaymentConfig(envSource = process.env) {
+function getPublicPaymentConfig(envSource = process.env, userEmail = null) {
   const cfg = inspectMidtransConfig(envSource);
+  const isSandbox = cfg.environment !== 'production';
+  const allowCheck = userEmail !== null
+    ? isSandboxPaymentAllowedForEmail(userEmail, envSource)
+    : null;
   return {
     enabled: cfg.ready,
     provider: 'midtrans',
-    environment: cfg.environment === 'production' ? 'production' : 'sandbox',
+    environment: isSandbox ? 'sandbox' : 'production',
+    is_sandbox: isSandbox,
+    sandbox_mode_label: isSandbox ? 'MODE SIMULASI SANDBOX' : null,
+    sandbox_allowed_for_user: allowCheck ? allowCheck.allowed : null,
+    sandbox_restriction_reason: allowCheck && !allowCheck.allowed ? allowCheck.reason : null,
     client_key: cfg.ready ? cfg.clientKey : null,
     snap_js_url: cfg.ready ? cfg.snapJsUrl : null,
     payment_methods: cfg.ready
@@ -372,6 +477,9 @@ module.exports = {
   ALLOWED_PRODUCTION_SNAP_JS_URL,
   ALLOWED_PRODUCTION_CORE_API_BASE_URL,
   SUPPORTED_PAYMENT_METHODS,
+  isSandboxAllowedInProduction,
+  parseSandboxAllowedEmails,
+  isSandboxPaymentAllowedForEmail,
   resolveAllowedMidtransUrls,
   buildMidtransCspOrigins,
   assertMidtransStartupSafety,

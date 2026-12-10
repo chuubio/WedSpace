@@ -218,9 +218,17 @@ onBeforeUnmount(stopTimers)
       <!-- 1. Header Order & 2. Divider -->
       <div class="flex flex-wrap items-start justify-between gap-4 border-b border-burgundy/15 pb-5">
         <div class="min-w-0">
-          <p class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-crimson">
-            PESANAN {{ invoice.order_number }}
-          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-crimson">
+              PESANAN {{ invoice.order_number }}
+            </p>
+            <span
+              v-if="officialInstruction?.environment === 'sandbox' || invoice?.environment === 'sandbox'"
+              class="rounded-[2px] border border-amber-700/35 bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-900"
+            >
+              MODE SIMULASI SANDBOX
+            </span>
+          </div>
           <h2 class="font-heading mt-1.5 text-[20px] font-black uppercase leading-snug tracking-tight text-burgundy sm:text-[23px]">
             {{ labelPaketSingkat }} · {{ labelMetodeSingkat }} · {{ formatIdr(invoice.amount).toUpperCase() }}
           </h2>

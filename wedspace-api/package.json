@@ -2,8 +2,9 @@
   "name": "wedspace-api",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "src/index.js",
   "scripts": {
+    "start": "node src/index.js",
     "test": "node src/tests/test_hybrid_catalog.js && node src/tests/test_media_security.js && node src/tests/test_tahap3_frontend_backend.js && node src/tests/test_tahap4_workspace2d.js && node src/tests/test_tahap4a_penyempurnaan.js && node src/tests/test_tahap5_estimasi.js && node src/tests/test_tahap6_visualisasi3d.js",
     "test:tahap6": "node src/tests/test_tahap6_visualisasi3d.js",
     "dev": "nodemon src/index.js",
@@ -24,6 +25,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1188.0",
     "@google/genai": "^2.32.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",

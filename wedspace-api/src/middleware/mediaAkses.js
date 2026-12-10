@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const jwt = require('jsonwebtoken');
 const { Op } = require('sequelize');
 const { Decoration, User } = require('../models');
+const { createStorageAdapter, resolveStorageDriver } = require('../services/storageService');
 
 /**
  * Middleware untuk mengamankan akses file dekorasi (gambar dan model 3D).
@@ -30,20 +31,23 @@ async function periksaAksesMedia(req, res, next) {
     return res.status(400).json({ pesan: 'Nama file tidak valid.' });
   }
 
+  const driver = resolveStorageDriver();
   const baseDir = path.resolve(__dirname, '..', '..', 'uploads', tipe);
   const filePath = path.resolve(baseDir, rawFile);
   if (!filePath.startsWith(baseDir + path.sep)) {
     return res.status(400).json({ pesan: 'Path file tidak valid.' });
   }
 
-  if (!fs.existsSync(filePath)) {
+  const storageKey = `${tipe}/${rawFile}`;
+  const storageAdapter = driver === 's3' ? createStorageAdapter() : null;
+  if (driver === 'local' && !fs.existsSync(filePath)) {
     return res.status(404).json({ pesan: 'File tidak ditemukan.' });
   }
 
   const urlRelatif = `/uploads/${tipe}/${rawFile}`;
 
   const ext = path.extname(rawFile).toLowerCase();
-  const kirimFileAman = (isPrivate = false) => {
+  const kirimFileAman = async (isPrivate = false) => {
     if (typeof res.setHeader === 'function') {
       res.setHeader('X-Content-Type-Options', 'nosniff');
       if (isPrivate) {
@@ -56,6 +60,19 @@ async function periksaAksesMedia(req, res, next) {
         res.setHeader('Content-Disposition', `attachment; filename="${rawFile}"`);
         res.setHeader('Content-Security-Policy', 'sandbox');
       }
+    }
+    if (storageAdapter) {
+      const buf = await storageAdapter.getObjectBuffer(storageKey);
+      if (!buf) {
+        return res.status(404).json({ pesan: 'File tidak ditemukan.' });
+      }
+      if (typeof res.setHeader === 'function' && tipe === 'model' && ext === '.glb') {
+        res.setHeader('Content-Type', 'model/gltf-binary');
+      } else if (typeof res.setHeader === 'function' && tipe === 'gambar') {
+        const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+        res.setHeader('Content-Type', mime);
+      }
+      return res.status(200).send(buf);
     }
     return res.sendFile(filePath);
   };

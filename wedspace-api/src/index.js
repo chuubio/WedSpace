@@ -13,8 +13,9 @@ const adminSubscriptionsRoutes = require('./routes/adminSubscriptions');
 const rekomendasiRoutes = require('./routes/rekomendasi');
 const paymentsRoutes = require('./routes/payments');
 const aiGenerationRoutes = require('./routes/aiGeneration');
-const { startWorkerLoop } = require('./services/aiGenerationWorker');
+const { startWorkerLoop, startOnDemandWorker } = require('./services/aiGenerationWorker');
 const { periksaAksesMedia } = require('./middleware/mediaAkses');
+const { createStorageAdapter, resolveStorageDriver } = require('./services/storageService');
 const { assertMidtransStartupSafety, buildMidtransCspOrigins } = require('./config/midtrans');
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -97,6 +98,26 @@ app.use(express.json({ limit: '2mb' }));
 app.use('/uploads/profil', express.static(path.join(__dirname, '..', 'uploads', 'profil')));
 // File library model 3D platform dapat diakses publik
 app.use('/uploads/library', express.static(path.join(__dirname, '..', 'uploads', 'library')));
+// Fallback S3/Railway Bucket untuk aset publik (library & profil) saat STORAGE_DRIVER=s3
+if (resolveStorageDriver() === 's3') {
+  const publicS3 = createStorageAdapter();
+  app.get('/uploads/:bucketPrefix(library|profil)/*', async (req, res) => {
+    try {
+      const key = `${req.params.bucketPrefix}/${req.params[0] || ''}`;
+      const buf = await publicS3.getObjectBuffer(key);
+      if (!buf) return res.status(404).json({ pesan: 'File tidak ditemukan.' });
+      const ext = path.extname(key).toLowerCase();
+      if (ext === '.glb') res.setHeader('Content-Type', 'model/gltf-binary');
+      else if (ext === '.png') res.setHeader('Content-Type', 'image/png');
+      else if (ext === '.jpg' || ext === '.jpeg') res.setHeader('Content-Type', 'image/jpeg');
+      else if (ext === '.webp') res.setHeader('Content-Type', 'image/webp');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.status(200).send(buf);
+    } catch {
+      return res.status(400).json({ pesan: 'Path file tidak valid.' });
+    }
+  });
+}
 // File gambar dan model dekorasi diperiksa izin aksesnya (privat vs publik)
 app.get('/uploads/:tipe/:file', periksaAksesMedia);
 
@@ -161,11 +182,17 @@ async function startServer() {
       ? process.env.AI_GEN_EMBEDDED_WORKER === 'true'
       : process.env.AI_GEN_EMBEDDED_WORKER !== 'false';
     if (enableEmbeddedWorker) {
-      stopEmbeddedWorker = startWorkerLoop({
-        pollMs: Math.max(500, Number(process.env.AI_GEN_POLL_MS || 1500)),
-        maintenanceMs: 60000,
-      });
-      console.log('[ai-worker] Embedded background worker aktif (mode dev lokal).');
+      const workerMode = String(process.env.AI_GEN_WORKER_MODE || 'poll').trim().toLowerCase();
+      if (workerMode === 'on_demand') {
+        stopEmbeddedWorker = startOnDemandWorker();
+        console.log('[ai-worker] Embedded background worker aktif (mode on-demand / hemat-sleep).');
+      } else {
+        stopEmbeddedWorker = startWorkerLoop({
+          pollMs: Math.max(500, Number(process.env.AI_GEN_POLL_MS || 1500)),
+          maintenanceMs: 60000,
+        });
+        console.log('[ai-worker] Embedded background worker aktif (mode poll).');
+      }
     }
   } catch (err) {
     console.error('Gagal terhubung ke database:', err.message);

@@ -587,6 +587,28 @@ onMounted(muat)
       </div>
     </div>
 
+    <!-- Indikator Mode Simulasi Sandbox & Pembatasan Akun Uji -->
+    <div
+      v-if="sub.paymentConfig?.is_sandbox"
+      class="rounded-[4px] border border-amber-300/45 bg-amber-950/40 px-4 py-3 text-sm text-amber-100"
+      data-testid="sandbox-mode-banner"
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-[2px] bg-amber-400 px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-950">
+          {{ sub.paymentConfig.sandbox_mode_label || 'MODE SIMULASI SANDBOX' }}
+        </span>
+        <span class="text-xs sm:text-sm">
+          Pembayaran pada lingkungan ini menggunakan <strong>Midtrans Sandbox</strong> (bukan transaksi uang asli).
+        </span>
+      </div>
+      <p
+        v-if="sub.paymentConfig.sandbox_allowed_for_user === false"
+        class="mt-1.5 text-xs text-amber-200/95"
+      >
+        {{ sub.paymentConfig.sandbox_restriction_reason || 'Pembayaran Mode Simulasi Sandbox hanya tersedia untuk akun uji yang ditunjuk.' }}
+      </p>
+    </div>
+
     <!-- Alert Umpan Balik Global -->
     <div v-if="pesan" class="flex items-start justify-between gap-3 rounded-[4px] border border-ivory/30 bg-paper px-4 py-3 text-sm font-medium text-burgundy">
       <span><i class="fa-solid fa-circle-check mr-2 text-emerald-800"></i>{{ pesan }}</span>

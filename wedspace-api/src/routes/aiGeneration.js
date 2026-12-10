@@ -33,6 +33,7 @@ const {
   MAX_ACTIVE_PER_USER,
   resolveTempFilePath,
   cleanupJobTempFiles,
+  notifyJobEnqueued,
 } = require('../services/aiGenerationWorker');
 const { safeUnlink } = require('../services/customAssetGenerator');
 
@@ -264,6 +265,9 @@ router.post('/', authWajib, requireWo, aiGenCreateLimiter, async (req, res) => {
     };
   });
 
+  if (txResult.status === 202) {
+    notifyJobEnqueued();
+  }
   return res.status(txResult.status).json(txResult.body);
 });
 

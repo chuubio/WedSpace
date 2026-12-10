@@ -20,7 +20,8 @@ const {
   BILLING_CYCLES,
   isSubscriptionSimulationEnabled,
 } = require('../config/subscription');
-const { getPublicPaymentConfig } = require('../config/midtrans');
+const { getPublicPaymentConfig, isSandboxPaymentAllowedForEmail } = require('../config/midtrans');
+const { User } = require('../models');
 const {
   createOrReuseSnapToken,
   createOrReuseCorePayment,
@@ -82,6 +83,30 @@ function hanyaSimulasiAktif(req, res, next) {
   return next();
 }
 
+/**
+ * Penjaga backend untuk akses Midtrans Sandbox pada NODE_ENV=production.
+ * Fail-closed: hanya akun WO uji yang terdaftar di MIDTRANS_SANDBOX_ALLOWED_EMAILS
+ * yang dapat membuat pesanan atau transaksi Sandbox di lingkungan publik.
+ */
+async function requireSandboxPaymentAllowed(req, res, next) {
+  try {
+    const user = await User.findByPk(req.user.id, { attributes: ['id', 'username_email'] });
+    const check = isSandboxPaymentAllowedForEmail(user?.username_email || '');
+    if (!check.allowed) {
+      return res.status(403).json({
+        code: 'SANDBOX_PAYMENT_RESTRICTED',
+        pesan: check.reason || 'Pembayaran Mode Simulasi Sandbox hanya tersedia untuk akun uji yang ditunjuk.',
+      });
+    }
+    return next();
+  } catch (err) {
+    return res.status(500).json({
+      code: 'SANDBOX_ACCESS_CHECK_ERROR',
+      pesan: 'Gagal memverifikasi izin akses pembayaran Sandbox.',
+    });
+  }
+}
+
 router.get('/me', authWajib, async (req, res) => {
   const ringkasan = await ringkasLangganan(req.user.id);
   if (!ringkasan) {
@@ -94,7 +119,7 @@ router.get('/me', authWajib, async (req, res) => {
 // STAGE 12: SUBSCRIPTION ORDERS & INVOICE MANAGEMENT (TANPA PAYMENT GATEWAY)
 // =========================================================================
 
-router.post('/orders', authWajib, orderCreateLimiter, async (req, res) => {
+router.post('/orders', authWajib, requireSandboxPaymentAllowed, orderCreateLimiter, async (req, res) => {
   const parsed = z.object({
     billing_cycle: z.enum([BILLING_CYCLES.MONTHLY, BILLING_CYCLES.YEARLY], {
       message: 'Siklus tagihan wajib dipilih (monthly atau yearly).',
@@ -206,11 +231,16 @@ router.post('/orders/:orderNumber/cancel', authWajib, orderCancelLimiter, async 
 // STAGE 13: MIDTRANS SNAP SANDBOX INTEGRATION (TOKEN & CHECKOUT SESSION)
 // =========================================================================
 
-router.get('/payment-config', authWajib, (req, res) => {
-  return res.json(getPublicPaymentConfig());
+router.get('/payment-config', authWajib, async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id, { attributes: ['id', 'username_email'] });
+    return res.json(getPublicPaymentConfig(process.env, user?.username_email || ''));
+  } catch {
+    return res.json(getPublicPaymentConfig(process.env, ''));
+  }
 });
 
-router.post('/orders/:orderNumber/snap-token', authWajib, snapTokenLimiter, async (req, res) => {
+router.post('/orders/:orderNumber/snap-token', authWajib, requireSandboxPaymentAllowed, snapTokenLimiter, async (req, res) => {
   try {
     // Seluruh data transaksi (amount, currency, customer, expiry) diambil ketat dari DB server.
     // Hanya `payment_method` opsional yang dibaca dan divalidasi ketat terhadap allowlist `MIDTRANS_ENABLED_PAYMENTS`.
@@ -245,7 +275,7 @@ router.post('/orders/:orderNumber/snap-token', authWajib, snapTokenLimiter, asyn
   }
 });
 
-router.post('/orders/:orderNumber/payment', authWajib, snapTokenLimiter, async (req, res) => {
+router.post('/orders/:orderNumber/payment', authWajib, requireSandboxPaymentAllowed, snapTokenLimiter, async (req, res) => {
   try {
     const requestedMethod =
       typeof req.body?.payment_method === 'string' ? req.body.payment_method.trim() : '';

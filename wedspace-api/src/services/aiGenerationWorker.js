@@ -34,6 +34,9 @@ const {
   downloadTextTo3DGlb,
   cancelTextTo3DJob,
 } = require('./textTo3dProvider');
+const { createOnDemandWorkerController } = require('./onDemandWorkerController');
+
+let activeOnDemandController = null;
 
 const UPLOADS_AI_TEMP_DIR = path.join(__dirname, '..', '..', 'uploads', 'ai-temp');
 fs.mkdirSync(UPLOADS_AI_TEMP_DIR, { recursive: true });
@@ -434,6 +437,46 @@ function startWorkerLoop({ pollMs = 1500, maintenanceMs = 60000 } = {}) {
   };
 }
 
+/**
+ * Mode hemat-sleep untuk Railway Free / serverless:
+ * Tidak menjalankan setInterval polling saat idle agar Express & MySQL bisa tidur.
+ * Worker hanya berjalan saat startup (recovery) dan saat `notifyJobEnqueued()` dipanggil.
+ */
+function startOnDemandWorker() {
+  const controller = createOnDemandWorkerController({
+    maxConcurrency: MAX_CONCURRENCY,
+    recoverStale: async () => {
+      const recovered = await recoverStaleJobs().catch(() => 0);
+      await cleanupExpiredPreviews().catch(() => 0);
+      return recovered;
+    },
+    claimAndProcessOne: async () => {
+      const claimed = await claimNextQueuedJob(WORKER_ID);
+      if (!claimed) return false;
+      await executeClaimedJob(claimed);
+      return true;
+    },
+  });
+  activeOnDemandController = controller;
+  controller.startup().catch((err) => {
+    console.error('[ai-worker] On-demand startup error:', err?.message || err);
+  });
+  return () => {
+    controller.stop();
+    if (activeOnDemandController === controller) {
+      activeOnDemandController = null;
+    }
+  };
+}
+
+function notifyJobEnqueued() {
+  if (activeOnDemandController) {
+    activeOnDemandController.trigger();
+    return true;
+  }
+  return false;
+}
+
 module.exports = {
   UPLOADS_AI_TEMP_DIR,
   MAX_CONCURRENCY,
@@ -448,4 +491,6 @@ module.exports = {
   executeClaimedJob,
   processNextJob,
   startWorkerLoop,
+  startOnDemandWorker,
+  notifyJobEnqueued,
 };
