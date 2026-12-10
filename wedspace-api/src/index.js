@@ -101,13 +101,16 @@ app.use('/uploads/library', express.static(path.join(__dirname, '..', 'uploads',
 // Fallback S3/Railway Bucket untuk aset publik (library & profil) saat STORAGE_DRIVER=s3
 if (resolveStorageDriver() === 's3') {
   const publicS3 = createStorageAdapter();
-  app.get('/uploads/:bucketPrefix(library|profil)/*', async (req, res) => {
+  app.use('/uploads', async (req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     try {
-      const key = `${req.params.bucketPrefix}/${req.params[0] || ''}`;
-      const buf = await publicS3.getObjectBuffer(key);
+      const rel = decodeURIComponent(req.path || '').replace(/^\/+/, '');
+      if (!rel.startsWith('library/') && !rel.startsWith('profil/')) return next();
+      const buf = await publicS3.getObjectBuffer(rel);
       if (!buf) return res.status(404).json({ pesan: 'File tidak ditemukan.' });
-      const ext = path.extname(key).toLowerCase();
+      const ext = path.extname(rel).toLowerCase();
       if (ext === '.glb') res.setHeader('Content-Type', 'model/gltf-binary');
+      else if (ext === '.gltf') res.setHeader('Content-Type', 'model/gltf+json');
       else if (ext === '.png') res.setHeader('Content-Type', 'image/png');
       else if (ext === '.jpg' || ext === '.jpeg') res.setHeader('Content-Type', 'image/jpeg');
       else if (ext === '.webp') res.setHeader('Content-Type', 'image/webp');
