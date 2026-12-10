@@ -45,12 +45,12 @@ function potongTeks(teks, ukuran, lebarMaks) {
 
 function perintahTeks({ x, y, ukuran, tebal, teks }) {
   const font = tebal ? '/F2' : '/F1';
-  return `BT ${font} ${ukuran} Tf ${angka(x)} ${angka(y)} Td (${escapePdf(teks)}) Tj ET`;
+  return `0 0 0 rg BT ${font} ${ukuran} Tf ${angka(x)} ${angka(y)} Td (${escapePdf(teks)}) Tj ET`;
 }
 
 function perintahGaris(y) {
   const lebar = LEBAR_A4 - MARGIN * 2;
-  return `0.85 0.78 0.81 rg ${angka(MARGIN)} ${angka(y)} ${angka(lebar)} 0.8 re f`;
+  return `q 0.85 0.78 0.81 rg ${angka(MARGIN)} ${angka(y)} ${angka(lebar)} 0.8 re f Q`;
 }
 
 function susunHalaman(daftarBaris) {
