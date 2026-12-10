@@ -5,6 +5,7 @@ const props = defineProps({
   items: { type: Array, default: () => [] },
   elements: { type: Array, default: () => [] },
   selectedRef: { type: Object, default: null }, // { kind: 'item'|'element', id }
+  selectedRefs: { type: Array, default: () => [] }, // Array<{ kind: 'item'|'element', id }>
   proyek: { type: Object, default: () => ({}) },
   venueW: { type: Number, default: 15 },
   venueD: { type: Number, default: 10 },
@@ -21,6 +22,8 @@ const emit = defineEmits([
   'mirror-item',
   'duplicate-selected',
   'delete-selected',
+  'move-group',
+  'rotate-group',
   'toggle-visibility',
   'toggle-lock',
   'tutup',
@@ -71,7 +74,12 @@ const wallTextures = [
   { id: 'marble', label: 'Marmer' },
 ]
 
+const isMultiSelect = computed(() => props.selectedRefs.length > 1)
+
 function isSel(kind, id) {
+  if (props.selectedRefs && props.selectedRefs.length > 0) {
+    return props.selectedRefs.some((r) => r?.kind === kind && String(r?.id) === String(id))
+  }
   return props.selectedRef?.kind === kind && String(props.selectedRef?.id) === String(id)
 }
 
@@ -215,7 +223,7 @@ function onScaleChange(axis, val) {
             :key="`lw-${w.id}`"
             class="flex items-center justify-between rounded-lg px-2 py-1 cursor-pointer transition"
             :class="isSel('element', w.id) ? 'bg-red-50 text-[#7F1125] font-semibold' : 'text-slate-700 hover:bg-slate-50'"
-            @click="$emit('select', { kind: 'element', id: w.id })"
+            @click="$emit('select', { kind: 'element', id: w.id, multi: $event.shiftKey || $event.ctrlKey || $event.metaKey })"
           >
             <span class="truncate flex items-center gap-1.5">
               <i class="fa-solid fa-trowel-bricks text-[0.6875rem] text-[#7E131D]"></i>
@@ -240,7 +248,7 @@ function onScaleChange(axis, val) {
             :key="`lo-${op.id}`"
             class="flex items-center justify-between rounded-lg px-2 py-1 cursor-pointer transition"
             :class="isSel('element', op.id) ? 'bg-red-50 text-[#7F1125] font-semibold' : 'text-slate-700 hover:bg-slate-50'"
-            @click="$emit('select', { kind: 'element', id: op.id })"
+            @click="$emit('select', { kind: 'element', id: op.id, multi: $event.shiftKey || $event.ctrlKey || $event.metaKey })"
           >
             <span class="truncate flex items-center gap-1.5">
               <i :class="['fa-solid text-[0.6875rem] text-[#7E131D]', op.element_type === 'door' ? 'fa-door-open' : 'fa-window-maximize']"></i>
@@ -260,7 +268,7 @@ function onScaleChange(axis, val) {
             :key="`lp-${el.id}`"
             class="flex items-center justify-between rounded-lg px-2 py-1 cursor-pointer transition"
             :class="isSel('element', el.id) ? 'bg-red-50 text-[#7F1125] font-semibold' : 'text-slate-700 hover:bg-slate-50'"
-            @click="$emit('select', { kind: 'element', id: el.id })"
+            @click="$emit('select', { kind: 'element', id: el.id, multi: $event.shiftKey || $event.ctrlKey || $event.metaKey })"
           >
             <span class="truncate flex items-center gap-1.5">
               <i class="fa-solid fa-cube text-[0.6875rem] text-slate-500"></i>
@@ -280,7 +288,7 @@ function onScaleChange(axis, val) {
             :key="`li-${it.id}`"
             class="flex items-center justify-between rounded-lg px-2 py-1 cursor-pointer transition"
             :class="isSel('item', it.id) ? 'bg-red-50 text-[#7F1125] font-semibold' : 'text-slate-700 hover:bg-slate-50'"
-            @click="$emit('select', { kind: 'item', id: it.id })"
+            @click="$emit('select', { kind: 'item', id: it.id, multi: $event.shiftKey || $event.ctrlKey || $event.metaKey })"
           >
             <span class="truncate flex items-center gap-1.5">
               <i class="fa-solid fa-spa text-[0.6875rem] text-[#7E131D]"></i>
@@ -320,8 +328,66 @@ function onScaleChange(axis, val) {
         </button>
 
         <div v-show="openSections.properties" class="border-t border-slate-100 p-3 space-y-3 text-xs">
+      <!-- MULTI-SELEKSI (SHIFT+KLIK) -->
+      <template v-if="isMultiSelect">
+        <div class="rounded-[3px] border border-burgundy/15 bg-champagne/40 p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-burgundy">{{ selectedRefs.length }} objek terpilih</span>
+            <button
+              type="button"
+              class="text-[0.65rem] font-semibold text-slate-500 hover:text-burgundy"
+              @click="$emit('select', null)"
+            >
+              Bersihkan
+            </button>
+          </div>
+          <p class="text-[0.65rem] text-slate-600 leading-snug">
+            Tahan <strong>Shift</strong> lalu klik objek di kanvas 3D atau daftar Lapisan. Gunakan alat <strong>Pindah (W)</strong> atau tombol di bawah untuk menggerakkan grup.
+          </p>
+          <div class="space-y-1">
+            <p class="text-[0.625rem] font-semibold uppercase tracking-wider text-slate-500">Geser Grup (±50 cm)</p>
+            <div class="grid grid-cols-4 gap-1">
+              <button type="button" class="rounded-[2px] border border-burgundy/20 bg-white py-1 text-[0.6875rem] font-semibold text-burgundy hover:bg-champagne" title="Geser Kiri (-50 cm)" @click="$emit('move-group', { dx: -50, dy: 0 })"><i class="fa-solid fa-arrow-left"></i></button>
+              <button type="button" class="rounded-[2px] border border-burgundy/20 bg-white py-1 text-[0.6875rem] font-semibold text-burgundy hover:bg-champagne" title="Geser Atas (-50 cm)" @click="$emit('move-group', { dx: 0, dy: -50 })"><i class="fa-solid fa-arrow-up"></i></button>
+              <button type="button" class="rounded-[2px] border border-burgundy/20 bg-white py-1 text-[0.6875rem] font-semibold text-burgundy hover:bg-champagne" title="Geser Bawah (+50 cm)" @click="$emit('move-group', { dx: 0, dy: 50 })"><i class="fa-solid fa-arrow-down"></i></button>
+              <button type="button" class="rounded-[2px] border border-burgundy/20 bg-white py-1 text-[0.6875rem] font-semibold text-burgundy hover:bg-champagne" title="Geser Kanan (+50 cm)" @click="$emit('move-group', { dx: 50, dy: 0 })"><i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <p class="text-[0.625rem] font-semibold uppercase tracking-wider text-slate-500">Putar Grup (Poros Bersama)</p>
+            <div class="grid grid-cols-4 gap-1">
+              <button
+                v-for="deg in [-90, -15, 15, 90]"
+                :key="deg"
+                type="button"
+                class="rounded-[2px] border border-burgundy/20 bg-white py-1 text-[0.6875rem] font-semibold text-burgundy hover:bg-champagne transition"
+                @click="$emit('rotate-group', deg)"
+              >
+                {{ deg > 0 ? `+${deg}°` : `${deg}°` }}
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button
+              type="button"
+              class="rounded-[3px] border border-burgundy/25 bg-white px-2 py-1.5 text-[0.6875rem] font-semibold text-burgundy hover:bg-champagne transition"
+              @click="$emit('duplicate-selected')"
+            >
+              <i class="fa-regular fa-copy mr-1"></i>Duplikat
+            </button>
+            <button
+              type="button"
+              class="rounded-[3px] bg-[#7E131D] px-2 py-1.5 text-[0.6875rem] font-semibold text-ivory hover:bg-[#9A1825] transition"
+              @click="$emit('delete-selected')"
+            >
+              <i class="fa-solid fa-trash mr-1"></i>Hapus Semua
+            </button>
+          </div>
+        </div>
+      </template>
+
       <!-- A. PROPERTI TEMBOK -->
-      <template v-if="selectedElement && selectedElement.element_type === 'wall'">
+      <template v-else-if="selectedElement && selectedElement.element_type === 'wall'">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-slate-800">Properti Tembok</span>
           <span class="rounded bg-red-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-[#7E131D]">

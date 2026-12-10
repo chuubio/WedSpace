@@ -100,6 +100,7 @@ async function runTahap3Tests() {
   console.log(`Test server running on port ${TEST_PORT}\nStarting Tahap 3 verification tests...\n`);
 
   let idDekorasiWoA = null;
+  let idDekorasiAdmin = null;
 
   try {
     // === 1. PENGUJIAN KATALOG SAYA ===
@@ -223,12 +224,12 @@ async function runTahap3Tests() {
     const adaItemPrivateDiAdmin = (resAdminKatalog.data?.data || []).some((d) => d.id === idDekorasiWoA);
     record('Admin', 'Admin melihat katalog (Private WO A tersembunyi)', resAdminKatalog.status === 200 && !adaItemPrivateDiAdmin, `Private tersembunyi: ${!adaItemPrivateDiAdmin}`);
 
-    // Skenario 3.2: Admin mencoba menambahkan dekorasi -> Ditolak backend 403
+    // Skenario 3.2: Admin menambahkan dekorasi ke Katalog Komunitas -> Berhasil (public, owner null)
     const resAdminTambah = await request('/dekorasi', {
       method: 'POST',
       headers: authAdmin,
       body: JSON.stringify({
-        nama_dekorasi: 'Pelaminan Admin',
+        nama_dekorasi: `Pelaminan Admin ${Date.now()}`,
         kategori: 'Pelaminan',
         harga: 5000000,
         panjang: 300,
@@ -236,7 +237,13 @@ async function runTahap3Tests() {
         tinggi: 200,
       }),
     });
-    record('Admin', 'Admin mencoba menambahkan dekorasi (Ditolak)', resAdminTambah.status === 403, `Status respon: ${resAdminTambah.status}`);
+    idDekorasiAdmin = resAdminTambah.data?.data?.id;
+    const okAdminTambah =
+      resAdminTambah.status === 201 &&
+      resAdminTambah.data?.data?.created_by_user_id === null &&
+      resAdminTambah.data?.data?.visibility === 'public' &&
+      resAdminTambah.data?.data?.kontributor === 'WedSpace';
+    record('Admin', 'Admin menambahkan dekorasi ke Katalog Komunitas', okAdminTambah, `Status respon: ${resAdminTambah.status}, Vis: ${resAdminTambah.data?.data?.visibility}`);
 
     // Skenario 3.3: Admin mencoba mengubah dekorasi -> Ditolak backend 403
     const resAdminEdit = await request(`/dekorasi/${idDekorasiWoA}`, {
@@ -254,6 +261,9 @@ async function runTahap3Tests() {
     record('Admin', 'Admin mencoba menghapus dekorasi (Ditolak)', resAdminHapus.status === 403, `Status respon: ${resAdminHapus.status}`);
 
     // Bersihkan dekorasi uji
+    if (idDekorasiAdmin) {
+      await Decoration.destroy({ where: { id: idDekorasiAdmin } });
+    }
     if (idDekorasiWoA) {
       await Decoration.destroy({ where: { id: idDekorasiWoA } });
     }

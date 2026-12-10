@@ -1,4 +1,9 @@
-require('dotenv').config();
+const {
+  requireAiValidationEnvironment,
+  assertAiValidationDbActive,
+  assertMigration013Present,
+} = require('../config/loadAiValidationEnvironment');
+requireAiValidationEnvironment();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const express = require('express');
@@ -10,6 +15,8 @@ const {
   Design,
   Design3DElement,
   DesignStructure,
+  Subscription,
+  RecommendationUsage,
 } = require('../models');
 const geminiService = require('../services/gemini');
 const rancanganRoutes = require('../routes/rancangan');
@@ -39,39 +46,49 @@ async function request(url, options = {}) {
 }
 
 async function runF03Tests() {
-  await sequelize.authenticate();
+  await assertAiValidationDbActive(sequelize);
+  await assertMigration013Present(sequelize);
 
+  const suffix = `f03_${Date.now()}`;
   const hash = await bcrypt.hash('password123', 10);
-  const [woA] = await User.findOrCreate({
-    where: { username_email: 'wo@wedspace.test' },
-    defaults: { nama: 'Ella (WO A)', username_email: 'wo@wedspace.test', password: hash, role: 'wo' },
+  const woA = await User.create({
+    nama: 'WO A Uji F03',
+    username_email: `wo_a_${suffix}@wedspace.test`,
+    password: hash,
+    role: 'wo',
   });
-  const [woB] = await User.findOrCreate({
-    where: { username_email: 'wo2@wedspace.test' },
-    defaults: { nama: 'Budi (WO B)', username_email: 'wo2@wedspace.test', password: hash, role: 'wo' },
-  });
-
-  const authWoA = { Authorization: `Bearer ${jwt.sign({ id: woA.id, role: woA.role, nama: woA.nama }, process.env.JWT_SECRET)}` };
-  const authWoB = { Authorization: `Bearer ${jwt.sign({ id: woB.id, role: woB.role, nama: woB.nama }, process.env.JWT_SECRET)}` };
-
-  const [proyek] = await Project.findOrCreate({
-    where: { user_id: woA.id, nama_proyek: 'Proyek Uji F03 AI Structure' },
-    defaults: {
-      user_id: woA.id,
-      nama_proyek: 'Proyek Uji F03 AI Structure',
-      nama_venue: 'Hall Uji F03',
-      panjang_venue: 16,
-      lebar_venue: 12,
-    },
-  });
-  const [rancangan] = await Design.findOrCreate({
-    where: { project_id: proyek.id, nama_rancangan: 'Rancangan Uji F03' },
-    defaults: { project_id: proyek.id, nama_rancangan: 'Rancangan Uji F03' },
+  const woB = await User.create({
+    nama: 'WO B Uji F03',
+    username_email: `wo_b_${suffix}@wedspace.test`,
+    password: hash,
+    role: 'wo',
   });
 
-  // Bersihkan state awal rancangan uji
-  await Design3DElement.destroy({ where: { design_id: rancangan.id } });
-  await DesignStructure.destroy({ where: { design_id: rancangan.id } });
+  // Berikan langganan Premium khusus akun uji F03 agar seluruh 6 skenario AI struktur
+  // (3 sukses + 3 validasi negatif) tidak terpotong kuota Free 3/minggu/proyek.
+  await Subscription.create({
+    user_id: woA.id,
+    plan: 'premium',
+    status: 'active',
+    billing_cycle: 'monthly',
+    started_at: new Date(),
+    expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+  });
+
+  const authWoA = { Authorization: `Bearer ${jwt.sign({ id: woA.id, role: woA.role, nama: woA.nama, tv: 0 }, process.env.JWT_SECRET)}` };
+  const authWoB = { Authorization: `Bearer ${jwt.sign({ id: woB.id, role: woB.role, nama: woB.nama, tv: 0 }, process.env.JWT_SECRET)}` };
+
+  const proyek = await Project.create({
+    user_id: woA.id,
+    nama_proyek: `Proyek Uji F03 AI Structure ${suffix}`,
+    nama_venue: 'Hall Uji F03',
+    panjang_venue: 16,
+    lebar_venue: 12,
+  });
+  const rancangan = await Design.create({
+    project_id: proyek.id,
+    nama_rancangan: 'Rancangan Uji F03',
+  });
 
   const originalBuatAksi = geminiService.buatAksiAiWorkspace;
   let mockResponse = null;
@@ -287,12 +304,17 @@ async function runF03Tests() {
       `POST: ${resLegacyPost.status}, DELETE: ${resLegacyDel.status}`
     );
 
-    // Cleanup data uji F-03
-    await Design3DElement.destroy({ where: { design_id: rancangan.id } });
-    await DesignStructure.destroy({ where: { design_id: rancangan.id } });
   } finally {
     geminiService.buatAksiAiWorkspace = originalBuatAksi;
-    server.close();
+    if (server) server.close();
+    // Cleanup hanya data yang dibuat oleh run uji F03 ini (termasuk RecommendationUsage)
+    await RecommendationUsage.destroy({ where: { project_id: proyek.id } }).catch(() => {});
+    await Design3DElement.destroy({ where: { design_id: rancangan.id } }).catch(() => {});
+    await DesignStructure.destroy({ where: { design_id: rancangan.id } }).catch(() => {});
+    await Design.destroy({ where: { id: rancangan.id } }).catch(() => {});
+    await Project.destroy({ where: { id: proyek.id } }).catch(() => {});
+    await Subscription.destroy({ where: { user_id: woA.id } }).catch(() => {});
+    await User.destroy({ where: { id: [woA.id, woB.id] } }).catch(() => {});
     await sequelize.close();
   }
 

@@ -2,7 +2,7 @@ const express = require('express');
 const { z } = require('zod');
 const { Project, Design, DesignItem } = require('../models');
 const { authWajib } = require('../middleware/auth');
-const { cekBatasProyek } = require('../services/subscription');
+const { buatProyekDenganBatasAtomik } = require('../services/subscription');
 
 const router = express.Router();
 
@@ -57,19 +57,17 @@ router.post('/', authWajib, async (req, res) => {
     return res.status(400).json({ pesan: parsed.error.issues[0].message });
   }
 
-  const batas = await cekBatasProyek(req.user.id);
-  if (!batas.boleh) {
+  const hasil = await buatProyekDenganBatasAtomik(req.user.id, parsed.data);
+  if (!hasil.boleh) {
     return res.status(403).json({
-      pesan: batas.pesan,
-      paket: batas.plan,
-      batas_proyek_aktif: batas.maks,
-      proyek_aktif: batas.terpakai,
+      pesan: hasil.pesan,
+      paket: hasil.plan,
+      batas_proyek_aktif: hasil.maks,
+      proyek_aktif: hasil.terpakai,
     });
   }
 
-  const proyek = await Project.create({ ...parsed.data, user_id: req.user.id });
-  const rancangan = await Design.create({ project_id: proyek.id, nama_rancangan: 'Rancangan 1' });
-  return res.status(201).json({ data: { ...proyek.toJSON(), rancangan: [rancangan] } });
+  return res.status(201).json({ data: { ...hasil.proyek.toJSON(), rancangan: [hasil.rancangan] } });
 });
 
 router.get('/:id', authWajib, muatProyek, async (req, res) => {

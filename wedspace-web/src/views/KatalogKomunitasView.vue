@@ -6,12 +6,13 @@ import DecorationCard from '../components/DecorationCard.vue'
 import DecorationDetailModal from '../components/DecorationDetailModal.vue'
 
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../config/api'
 
 const daftar = ref([])
 const sibuk = ref(false)
 const error = ref('')
 const terpilihDetail = ref(null)
+const infoVenueTerbuka = ref(false)
 
 // Filter & Pencarian
 const cari = ref('')
@@ -117,16 +118,45 @@ onMounted(muat)
       </RouterLink>
     </div>
 
-    <!-- Informative Non-Marketplace Disclaimer Banner -->
-    <div class="ws-surface-maroon flex items-start gap-3.5 p-4">
-      <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[2px] bg-crimson text-ivory">
-        <i class="fa-solid fa-circle-info text-xs"></i>
-      </span>
-      <div class="text-xs leading-relaxed text-ivory/80">
-        <strong class="font-semibold text-ivory">Informasi Perancangan Venue:</strong>
-        Harga yang tercantum merupakan <em>harga referensi estimasi</em> dari penyedia/kontributor untuk keperluan kalkulasi anggaran rancangan venue.
-        WedSpace adalah aplikasi perancangan tata letak venue pernikahan, bukan platform e-commerce marketplace jual-beli.
-      </div>
+    <!-- Collapsible Informative Non-Marketplace Disclosure (tertutup default) -->
+    <div class="ws-surface-maroon overflow-hidden">
+      <button
+        type="button"
+        class="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-xs text-ivory/80 transition-colors hover:bg-burgundy-soft/30 hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ivory"
+        :aria-expanded="infoVenueTerbuka ? 'true' : 'false'"
+        aria-controls="info-perancangan-venue-panel"
+        @click="infoVenueTerbuka = !infoVenueTerbuka"
+      >
+        <span class="flex items-center gap-2.5">
+          <i class="fa-solid fa-circle-info text-xs text-ivory/70" aria-hidden="true"></i>
+          <span class="font-medium text-ivory/90">Informasi Perancangan Venue</span>
+        </span>
+        <i
+          :class="[
+            'fa-solid fa-chevron-down text-[0.68rem] text-ivory/65 transition-transform duration-200',
+            infoVenueTerbuka ? 'rotate-180' : '',
+          ]"
+          aria-hidden="true"
+        ></i>
+      </button>
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="opacity-0 -translate-y-1"
+        enter-to-class="opacity-100 translate-y-0"
+        leave-active-class="transition duration-150 ease-in"
+        leave-from-class="opacity-100 translate-y-0"
+        leave-to-class="opacity-0 -translate-y-1"
+      >
+        <div
+          v-if="infoVenueTerbuka"
+          id="info-perancangan-venue-panel"
+          class="border-t border-ivory/12 px-4 py-3 text-xs leading-relaxed text-ivory/80"
+        >
+          <strong class="font-semibold text-ivory">Informasi Perancangan Venue:</strong>
+          Harga yang tercantum merupakan <em>harga referensi estimasi</em> dari penyedia/kontributor untuk keperluan kalkulasi anggaran rancangan venue.
+          WedSpace adalah aplikasi perancangan tata letak venue pernikahan, bukan platform e-commerce marketplace jual-beli.
+        </div>
+      </Transition>
     </div>
 
     <!-- Error Alert -->

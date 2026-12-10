@@ -1,0 +1,75 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "WedSpace: Start Backend (API)",
+      "type": "shell",
+      "command": "npm.cmd run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/wedspace-api"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "wedspace-dev"
+      }
+    },
+    {
+      "label": "WedSpace: Start Frontend (Web)",
+      "type": "shell",
+      "command": "npm.cmd run dev",
+      "options": {
+        "cwd": "${workspaceFolder}/wedspace-web"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "group": "wedspace-dev"
+      }
+    },
+    {
+      "label": "WedSpace: Start Development Environment",
+      "dependsOn": [
+        "WedSpace: Start Backend (API)",
+        "WedSpace: Start Frontend (Web)"
+      ],
+      "dependsOrder": "parallel",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "WedSpace: Database Status Check",
+      "type": "shell",
+      "command": "node src/scripts/checkDbStatus.js",
+      "options": {
+        "cwd": "${workspaceFolder}/wedspace-api"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "WedSpace: Start Background Worker (Optional)",
+      "type": "shell",
+      "command": "npm.cmd run worker:dev",
+      "options": {
+        "cwd": "${workspaceFolder}/wedspace-api"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}

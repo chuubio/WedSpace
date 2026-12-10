@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useAuthStore } from '../stores/auth'
+import DecorationThumbnail from './DecorationThumbnail.vue'
 
 const props = defineProps({
   tampil: { type: Boolean, default: false },
@@ -9,22 +9,9 @@ const props = defineProps({
 
 defineEmits(['tutup'])
 
-const auth = useAuthStore()
-
 function rupiah(n) {
   return 'Rp' + Number(n || 0).toLocaleString('id-ID')
 }
-
-const urlGambar = computed(() => {
-  const d = props.dekorasi
-  if (!d?.gambar) return ''
-  let url = d.gambar.startsWith('http') ? d.gambar : `http://localhost:3000${d.gambar}`
-  if (d.visibility === 'private' && auth?.token) {
-    const sep = url.includes('?') ? '&' : '?'
-    url += `${sep}token=${encodeURIComponent(auth.token)}`
-  }
-  return url
-})
 
 const adalahAsetPlatform = computed(() => {
   return props.dekorasi?.created_by_user_id === null || props.dekorasi?.kontributor === 'WedSpace'
@@ -40,21 +27,8 @@ const adalahAsetPlatform = computed(() => {
     >
       <div class="ws-paper-card max-h-[90vh] w-full max-w-lg overflow-y-auto">
         <!-- Image Header -->
-        <div class="relative border-b border-burgundy/15 bg-champagne">
-          <img
-            v-if="urlGambar"
-            :src="urlGambar"
-            :alt="dekorasi.nama_dekorasi"
-            class="h-56 w-full object-cover"
-          />
-          <div
-            v-else
-            class="flex h-48 items-center justify-center bg-champagne"
-          >
-            <span class="flex h-16 w-16 items-center justify-center rounded-[3px] bg-ivory font-heading text-3xl font-black text-burgundy">
-              {{ (dekorasi.nama_dekorasi || '?').trim().charAt(0).toUpperCase() }}
-            </span>
-          </div>
+        <div class="relative h-56 border-b border-burgundy/15 bg-champagne">
+          <DecorationThumbnail :dekorasi="dekorasi" :lazy="false" />
 
           <span class="absolute bottom-3 left-4 rounded-[2px] bg-burgundy-deep/90 px-2.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-[0.14em] text-ivory">
             {{ dekorasi.kategori }}

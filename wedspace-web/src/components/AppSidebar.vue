@@ -2,6 +2,9 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useSubscriptionStore } from '../stores/subscription'
+import { useNotificationStore } from '../stores/notifications'
+import { useAiGenerationStore } from '../stores/aiGeneration'
 import LogoutModal from './LogoutModal.vue'
 
 defineProps({ terbuka: Boolean })
@@ -9,9 +12,12 @@ defineEmits(['tutup'])
 
 const router = useRouter()
 const auth = useAuthStore()
+const subStore = useSubscriptionStore()
+const notifStore = useNotificationStore()
+const aiGenStore = useAiGenerationStore()
 const modalLogout = ref(false)
 
-const API_BASE = 'http://localhost:3000'
+import { API_BASE } from '../config/api'
 
 const menuUtama = [
   { nama: 'Dashboard', ke: '/dashboard', ikon: 'fa-gauge' },
@@ -25,6 +31,7 @@ const menuUtama = [
 const menuAdmin = [
   { nama: 'Dashboard', ke: '/dashboard', ikon: 'fa-gauge' },
   { nama: 'Data Dekorasi', ke: '/admin/dekorasi', ikon: 'fa-box-archive' },
+  { nama: 'Manajemen Langganan', ke: '/admin/langganan', ikon: 'fa-crown' },
 ]
 
 const avatarUrl = computed(() => {
@@ -38,6 +45,9 @@ const inisial = computed(() => (auth.user?.nama || '?').trim().charAt(0).toUpper
 
 function konfirmasiLogout() {
   auth.logout()
+  subStore.kosongkan()
+  notifStore.reset()
+  aiGenStore.reset()
   modalLogout.value = false
   router.push('/login')
 }
@@ -47,13 +57,13 @@ function konfirmasiLogout() {
   <aside
     id="app-sidebar"
     :class="[
-      'fixed inset-y-0 left-0 z-40 flex w-56 flex-col border-r border-ivory/12 bg-burgundy-deep text-ivory transition-transform duration-200',
-      'md:static md:z-auto md:translate-x-0',
+      'ws-app-sidebar fixed inset-y-0 left-0 z-40 flex w-56 shrink-0 flex-col border-r border-ivory/12 bg-burgundy-deep text-ivory transition-transform duration-200',
+      'md:z-auto md:translate-x-0',
       terbuka ? 'translate-x-0' : '-translate-x-full',
     ]"
   >
     <!-- Header Sidebar Deep Maroon -->
-    <div class="border-b border-ivory/12 px-4 py-4 pt-16 md:pt-4">
+    <div class="shrink-0 border-b border-ivory/12 px-4 py-3 pt-16 md:py-3">
       <div class="flex items-center justify-between gap-2">
         <div>
           <p class="text-[0.6rem] font-medium uppercase tracking-[0.2em] text-ivory/55">
@@ -74,14 +84,14 @@ function konfirmasiLogout() {
       </div>
     </div>
 
-    <nav class="flex-1 space-y-1 overflow-y-auto p-3">
+    <nav class="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 py-2.5">
       <template v-if="auth.adalahAdmin">
-        <p class="px-3 pb-1.5 text-[0.62rem] font-medium uppercase tracking-[0.18em] text-ivory/45">Menu Admin</p>
+        <p class="px-3 pb-1 text-[0.62rem] font-medium uppercase tracking-[0.18em] text-ivory/45">Menu Admin</p>
         <RouterLink
           v-for="m in menuAdmin"
           :key="m.ke"
           :to="m.ke"
-          class="flex items-center gap-2.5 rounded-[3px] border-l-2 border-transparent px-3 py-2 text-sm font-medium text-ivory/75 transition-colors hover:bg-burgundy/70 hover:text-ivory"
+          class="flex items-center gap-2.5 rounded-[3px] border-l-2 border-transparent px-3 py-1.5 text-sm font-medium text-ivory/75 transition-colors hover:bg-burgundy/70 hover:text-ivory"
           active-class="!border-ivory !bg-crimson !font-semibold !text-ivory"
           @click="$emit('tutup')"
         >
@@ -91,12 +101,12 @@ function konfirmasiLogout() {
       </template>
 
       <template v-else>
-        <p class="px-3 pb-1.5 text-[0.62rem] font-medium uppercase tracking-[0.18em] text-ivory/45">Menu Utama</p>
+        <p class="px-3 pb-1 text-[0.62rem] font-medium uppercase tracking-[0.18em] text-ivory/45">Menu Utama</p>
         <RouterLink
           v-for="m in menuUtama"
           :key="m.ke"
           :to="m.ke"
-          class="flex items-center gap-2.5 rounded-[3px] border-l-2 border-transparent px-3 py-2 text-sm font-medium text-ivory/75 transition-colors hover:bg-burgundy/70 hover:text-ivory"
+          class="flex items-center gap-2.5 rounded-[3px] border-l-2 border-transparent px-3 py-1.5 text-sm font-medium text-ivory/75 transition-colors hover:bg-burgundy/70 hover:text-ivory"
           active-class="!border-ivory !bg-crimson !font-semibold !text-ivory"
           @click="$emit('tutup')"
         >
@@ -106,7 +116,7 @@ function konfirmasiLogout() {
       </template>
     </nav>
 
-    <div class="space-y-2 border-t border-ivory/12 bg-burgundy-deep p-3">
+    <div class="mt-auto shrink-0 space-y-2 border-t border-ivory/12 bg-burgundy-deep p-2.5">
       <RouterLink
         to="/akun"
         class="flex items-center gap-2.5 rounded-[3px] bg-burgundy/60 px-3 py-2 text-ivory transition-colors hover:bg-burgundy"
@@ -137,3 +147,20 @@ function konfirmasiLogout() {
     />
   </aside>
 </template>
+
+<style scoped>
+.ws-app-sidebar {
+  height: 100vh;
+  height: 100dvh;
+}
+
+@media (min-width: 768px) {
+  .ws-app-sidebar {
+    position: sticky;
+    top: 3.3125rem;
+    height: calc(100vh - 3.3125rem);
+    height: calc(100dvh - 3.3125rem);
+    align-self: flex-start;
+  }
+}
+</style>

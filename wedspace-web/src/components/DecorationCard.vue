@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { useAuthStore } from '../stores/auth'
+import DecorationThumbnail from './DecorationThumbnail.vue'
 
 const props = defineProps({
   dekorasi: { type: Object, required: true },
@@ -9,27 +9,9 @@ const props = defineProps({
 
 defineEmits(['detail', 'edit', 'hapus', 'toggle-visibility'])
 
-const auth = useAuthStore()
-
 function rupiah(n) {
   return 'Rp' + Number(n || 0).toLocaleString('id-ID')
 }
-
-function inisial(nama) {
-  return (nama || '?').trim().charAt(0).toUpperCase()
-}
-
-const urlGambar = computed(() => {
-  const d = props.dekorasi
-  if (!d?.gambar) return ''
-  let url = d.gambar.startsWith('http') ? d.gambar : `http://localhost:3000${d.gambar}`
-  // Untuk file privat, tambahkan token autentikasi pemilik agar middleware media backend mengizinkan akses
-  if (d.visibility === 'private' && auth?.token) {
-    const sep = url.includes('?') ? '&' : '?'
-    url += `${sep}token=${encodeURIComponent(auth.token)}`
-  }
-  return url
-})
 
 const adalahAsetPlatform = computed(() => {
   return props.dekorasi.created_by_user_id === null || props.dekorasi.kontributor === 'WedSpace'
@@ -45,23 +27,13 @@ const adalahAsetPlatform = computed(() => {
     <div class="relative block w-full overflow-hidden border-b border-burgundy/15">
       <button
         type="button"
-        class="group relative block w-full text-left"
+        class="group relative block h-40 w-full text-left"
         @click="$emit('detail', dekorasi)"
       >
-        <img
-          v-if="urlGambar"
-          :src="urlGambar"
-          :alt="dekorasi.nama_dekorasi"
-          class="h-40 w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        <DecorationThumbnail
+          :dekorasi="dekorasi"
+          img-class="group-hover:scale-105"
         />
-        <div
-          v-else
-          class="flex h-40 items-center justify-center bg-champagne"
-        >
-          <span class="flex h-14 w-14 items-center justify-center rounded-[3px] bg-ivory font-heading text-2xl font-black text-burgundy">
-            {{ inisial(dekorasi.nama_dekorasi) }}
-          </span>
-        </div>
       </button>
 
       <!-- Category Tag -->

@@ -1,2 +1,6 @@
 node_modules
 .env
+/.env.stage14-live-test
+/.env.ai-validation-test
+backups/
+*.sql

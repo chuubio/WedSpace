@@ -37,3 +37,10 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Playwright E2E & Test Env
+.env
+.env.e2e
+e2e/.e2e-fixtures.json
+playwright-report/
+test-results/

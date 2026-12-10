@@ -2,6 +2,7 @@
 
 **/.env
 **/.env.*
+/wedspace-api/.env.stage14-live-test
 !**/.env.example
 
 **/dist/

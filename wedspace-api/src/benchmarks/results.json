@@ -1,0 +1,735 @@
+{
+  "timestamp": "2026-12-08T20:43:14.248Z",
+  "nodeVersion": "v24.21.0",
+  "sdkVersion": "2.32.0",
+  "productionModelConfigUntouched": true,
+  "productionPrimaryModel": "gemini-3.5-flash",
+  "productionFallbackModels": [
+    "gemini-3.5-flash",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-lite-latest",
+    "gemini-3.5-flash-lite"
+  ],
+  "liveCallsMade": 15,
+  "liveSuccessCount": 8,
+  "liveFailureCount": 7,
+  "preExecutionEstimate": {
+    "totalRequests": 15,
+    "maxOutputTokensPerRequest": 4096,
+    "totalWorstCase2026Usd": 0.32677,
+    "totalWorstCase2027Usd": 0.50148,
+    "perModel": [
+      {
+        "model": "gemini-3.5-flash",
+        "requests": 3,
+        "estMaxInputTokens": 16210,
+        "maxOutputTokens": 12288,
+        "worstCaseCost2026Usd": 0.05824,
+        "worstCaseCost2027Usd": 0.11647
+      },
+      {
+        "model": "gemini-3.6-flash",
+        "requests": 3,
+        "estMaxInputTokens": 16210,
+        "maxOutputTokens": 12288,
+        "worstCaseCost2026Usd": 0.05824,
+        "worstCaseCost2027Usd": 0.11647
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "requests": 3,
+        "estMaxInputTokens": 16210,
+        "maxOutputTokens": 12288,
+        "worstCaseCost2026Usd": 0.05824,
+        "worstCaseCost2027Usd": 0.11647
+      },
+      {
+        "model": "gemini-4-hydrogen",
+        "requests": 3,
+        "estMaxInputTokens": 16210,
+        "maxOutputTokens": 12288,
+        "worstCaseCost2026Usd": 0.11647,
+        "worstCaseCost2027Usd": 0.11647
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "requests": 3,
+        "estMaxInputTokens": 16210,
+        "maxOutputTokens": 12288,
+        "worstCaseCost2026Usd": 0.03558,
+        "worstCaseCost2027Usd": 0.03558
+      }
+    ]
+  },
+  "totalActualCost2026Usd": 0.096973,
+  "totalActualCost2027Usd": 0.137142,
+  "runs": [
+    {
+      "model": "gemini-3.5-flash",
+      "role": "baseline (deprecated -> auto-routed)",
+      "scenarioId": "A",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 15,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-3.5-flash",
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 12222,
+      "localValidationMs": 114.95,
+      "inputTokens": 2003,
+      "outputTokens": 547,
+      "thinkingTokens": 1592,
+      "totalTokens": 4142,
+      "actualCost2026Usd": 0.009523,
+      "actualCost2027Usd": 0.019047,
+      "evaluation": {
+        "weightedScore": 97.2,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 72,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [
+          "Estimated cost Rp 26.300.000 exceeds budget Rp 25.000.000 (+5%)."
+        ],
+        "notes": [
+          "Selected 12 valid items across 9 categories; est. cost Rp 26.300.000 (105% of budget); footprint 85.8% of venue."
+        ],
+        "details": {
+          "validItemCount": 12,
+          "fabricatedIds": 0,
+          "distinctCategories": 9,
+          "totalEstimatedCost": 26300000,
+          "budgetRatio": 1.052,
+          "footprintRatio": 0.858
+        }
+      }
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "role": "baseline (deprecated -> auto-routed)",
+      "scenarioId": "B",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 30,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-3.5-flash",
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 11514,
+      "localValidationMs": 0.22,
+      "inputTokens": 3649,
+      "outputTokens": 480,
+      "thinkingTokens": 1939,
+      "totalTokens": 6068,
+      "actualCost2026Usd": 0.011808,
+      "actualCost2027Usd": 0.023616,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Selected 11 valid items across 9 categories; est. cost Rp 50.850.000 (85% of budget); footprint 46.9% of venue."
+        ],
+        "details": {
+          "validItemCount": 11,
+          "fabricatedIds": 0,
+          "distinctCategories": 9,
+          "totalEstimatedCost": 50850000,
+          "budgetRatio": 0.848,
+          "footprintRatio": 0.469
+        }
+      }
+    },
+    {
+      "model": "gemini-3.5-flash",
+      "role": "baseline (deprecated -> auto-routed)",
+      "scenarioId": "C",
+      "scenarioFlow": "workspace",
+      "catalogSize": 60,
+      "timeoutMs": 10000,
+      "requestedModel": "gemini-3.5-flash",
+      "returnedModel": null,
+      "ok": false,
+      "timedOut": true,
+      "httpStatus": null,
+      "errorCategory": "TIMEOUT",
+      "errorMessage": "GEMINI_TIMEOUT",
+      "providerLatencyMs": 10029,
+      "localValidationMs": 0.41,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 0,
+      "actualCost2026Usd": 0,
+      "actualCost2027Usd": 0,
+      "evaluation": {
+        "weightedScore": 0,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 0
+        },
+        "failures": [
+          "Request failed or timed out: TIMEOUT"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "role": "candidate (explicit replacement)",
+      "scenarioId": "A",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 15,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-3.6-flash",
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 10505,
+      "localValidationMs": 0.29,
+      "inputTokens": 2003,
+      "outputTokens": 448,
+      "thinkingTokens": 1585,
+      "totalTokens": 4036,
+      "actualCost2026Usd": 0.009126,
+      "actualCost2027Usd": 0.018252,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Selected 10 valid items across 9 categories; est. cost Rp 25.350.000 (101% of budget); footprint 82.3% of venue."
+        ],
+        "details": {
+          "validItemCount": 10,
+          "fabricatedIds": 0,
+          "distinctCategories": 9,
+          "totalEstimatedCost": 25350000,
+          "budgetRatio": 1.014,
+          "footprintRatio": 0.823
+        }
+      }
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "role": "candidate (explicit replacement)",
+      "scenarioId": "B",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 30,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-3.6-flash",
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 9156,
+      "localValidationMs": 0.28,
+      "inputTokens": 3649,
+      "outputTokens": 404,
+      "thinkingTokens": 1456,
+      "totalTokens": 5509,
+      "actualCost2026Usd": 0.009712,
+      "actualCost2027Usd": 0.019423,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Selected 8 valid items across 8 categories; est. cost Rp 32.350.000 (54% of budget); footprint 20.8% of venue."
+        ],
+        "details": {
+          "validItemCount": 8,
+          "fabricatedIds": 0,
+          "distinctCategories": 8,
+          "totalEstimatedCost": 32350000,
+          "budgetRatio": 0.539,
+          "footprintRatio": 0.208
+        }
+      }
+    },
+    {
+      "model": "gemini-3.6-flash",
+      "role": "candidate (explicit replacement)",
+      "scenarioId": "C",
+      "scenarioFlow": "workspace",
+      "catalogSize": 60,
+      "timeoutMs": 10000,
+      "requestedModel": "gemini-3.6-flash",
+      "returnedModel": null,
+      "ok": false,
+      "timedOut": true,
+      "httpStatus": null,
+      "errorCategory": "TIMEOUT",
+      "errorMessage": "GEMINI_TIMEOUT",
+      "providerLatencyMs": 10012,
+      "localValidationMs": 0.03,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 0,
+      "actualCost2026Usd": 0,
+      "actualCost2027Usd": 0,
+      "evaluation": {
+        "weightedScore": 0,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 0
+        },
+        "failures": [
+          "Request failed or timed out: TIMEOUT"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "role": "candidate (newer agentic Flash)",
+      "scenarioId": "A",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 15,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-3.8-flash",
+      "returnedModel": null,
+      "ok": false,
+      "timedOut": true,
+      "httpStatus": null,
+      "errorCategory": "TIMEOUT",
+      "errorMessage": "GEMINI_TIMEOUT",
+      "providerLatencyMs": 15006,
+      "localValidationMs": 0.05,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 0,
+      "actualCost2026Usd": 0,
+      "actualCost2027Usd": 0,
+      "evaluation": {
+        "weightedScore": 0,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 0
+        },
+        "failures": [
+          "Request failed or timed out: TIMEOUT"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "role": "candidate (newer agentic Flash)",
+      "scenarioId": "B",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 30,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-3.8-flash",
+      "returnedModel": null,
+      "ok": false,
+      "timedOut": false,
+      "httpStatus": 503,
+      "errorCategory": "SERVICE_UNAVAILABLE",
+      "errorMessage": "{\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+      "providerLatencyMs": 1466,
+      "localValidationMs": 0.02,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 0,
+      "actualCost2026Usd": 0,
+      "actualCost2027Usd": 0,
+      "evaluation": {
+        "weightedScore": 0,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 0
+        },
+        "failures": [
+          "Request failed or timed out: SERVICE_UNAVAILABLE"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "role": "candidate (newer agentic Flash)",
+      "scenarioId": "C",
+      "scenarioFlow": "workspace",
+      "catalogSize": 60,
+      "timeoutMs": 10000,
+      "requestedModel": "gemini-3.8-flash",
+      "returnedModel": null,
+      "ok": false,
+      "timedOut": false,
+      "httpStatus": 503,
+      "errorCategory": "SERVICE_UNAVAILABLE",
+      "errorMessage": "{\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+      "providerLatencyMs": 3925,
+      "localValidationMs": 0.07,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 0,
+      "actualCost2026Usd": 0,
+      "actualCost2027Usd": 0,
+      "evaluation": {
+        "weightedScore": 0,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 0
+        },
+        "failures": [
+          "Request failed or timed out: SERVICE_UNAVAILABLE"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "role": "candidate (Gemini 4 everyday agentic)",
+      "scenarioId": "A",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 15,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-4-hydrogen",
+      "returnedModel": "gemini-4-hydrogen",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 14708,
+      "localValidationMs": 0.78,
+      "inputTokens": 2296,
+      "outputTokens": 655,
+      "thinkingTokens": 2555,
+      "totalTokens": 5506,
+      "actualCost2026Usd": 0.027519,
+      "actualCost2027Usd": 0.027519,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Selected 12 valid items across 9 categories; est. cost Rp 24.650.000 (99% of budget); footprint 83.7% of venue."
+        ],
+        "details": {
+          "validItemCount": 12,
+          "fabricatedIds": 0,
+          "distinctCategories": 9,
+          "totalEstimatedCost": 24650000,
+          "budgetRatio": 0.986,
+          "footprintRatio": 0.837
+        }
+      }
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "role": "candidate (Gemini 4 everyday agentic)",
+      "scenarioId": "B",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 30,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-4-hydrogen",
+      "returnedModel": null,
+      "ok": false,
+      "timedOut": true,
+      "httpStatus": null,
+      "errorCategory": "TIMEOUT",
+      "errorMessage": "GEMINI_TIMEOUT",
+      "providerLatencyMs": 15010,
+      "localValidationMs": 0.01,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 0,
+      "actualCost2026Usd": 0,
+      "actualCost2027Usd": 0,
+      "evaluation": {
+        "weightedScore": 0,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 0
+        },
+        "failures": [
+          "Request failed or timed out: TIMEOUT"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "model": "gemini-4-hydrogen",
+      "role": "candidate (Gemini 4 everyday agentic)",
+      "scenarioId": "C",
+      "scenarioFlow": "workspace",
+      "catalogSize": 60,
+      "timeoutMs": 10000,
+      "requestedModel": "gemini-4-hydrogen",
+      "returnedModel": "gemini-4-hydrogen",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 7750,
+      "localValidationMs": 3.31,
+      "inputTokens": 7804,
+      "outputTokens": 372,
+      "thinkingTokens": 1327,
+      "totalTokens": 9503,
+      "actualCost2026Usd": 0.024449,
+      "actualCost2027Usd": 0.024449,
+      "evaluation": {
+        "weightedScore": 40,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 60,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 15,
+          "budgetDimension": 50,
+          "relevance": 0,
+          "reliability": 100
+        },
+        "failures": [
+          "Backend buildValidatedProposal rejected AI actions: Data struktur AI kosong atau tidak valid.",
+          "Failed to create structural wall via add_structure.",
+          "Failed to create structural door via add_structure.",
+          "Missing requested categories: Pelaminan, Meja, Photobooth"
+        ],
+        "notes": [
+          "Door did not explicitly reference wall temp_id via parent_id.",
+          "Requested 4 round banquet tables, got 0.",
+          "Actions: 0 add_existing (0 valid), 1 add_structure (wall=false, door=false, linked=false), 0 create_and_add; buildValidatedProposal=false (0 validated items)."
+        ],
+        "details": {
+          "actionCount": 1,
+          "validCatalogCount": 0,
+          "fabricatedIds": 0,
+          "createAndAddCount": 0,
+          "hasWall": false,
+          "hasDoor": false,
+          "doorLinked": false,
+          "proposalValidationOk": false
+        }
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "role": "candidate (cost-efficient / fallback)",
+      "scenarioId": "A",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 15,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-3.5-flash-lite",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 8928,
+      "localValidationMs": 0.09,
+      "inputTokens": 2003,
+      "outputTokens": 606,
+      "thinkingTokens": 0,
+      "totalTokens": 2609,
+      "actualCost2026Usd": 0.002116,
+      "actualCost2027Usd": 0.002116,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Selected 10 valid items across 9 categories; est. cost Rp 22.950.000 (92% of budget); footprint 78.9% of venue."
+        ],
+        "details": {
+          "validItemCount": 10,
+          "fabricatedIds": 0,
+          "distinctCategories": 9,
+          "totalEstimatedCost": 22950000,
+          "budgetRatio": 0.918,
+          "footprintRatio": 0.789
+        }
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "role": "candidate (cost-efficient / fallback)",
+      "scenarioId": "B",
+      "scenarioFlow": "rekomendasi",
+      "catalogSize": 30,
+      "timeoutMs": 15000,
+      "requestedModel": "gemini-3.5-flash-lite",
+      "returnedModel": "gemini-3.5-flash-lite",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 3525,
+      "localValidationMs": 0.1,
+      "inputTokens": 3649,
+      "outputTokens": 650,
+      "thinkingTokens": 0,
+      "totalTokens": 4299,
+      "actualCost2026Usd": 0.00272,
+      "actualCost2027Usd": 0.00272,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Selected 10 valid items across 9 categories; est. cost Rp 60.550.000 (101% of budget); footprint 74.7% of venue."
+        ],
+        "details": {
+          "validItemCount": 10,
+          "fabricatedIds": 0,
+          "distinctCategories": 9,
+          "totalEstimatedCost": 60550000,
+          "budgetRatio": 1.009,
+          "footprintRatio": 0.747
+        }
+      }
+    },
+    {
+      "model": "gemini-3.5-flash-lite",
+      "role": "candidate (cost-efficient / fallback)",
+      "scenarioId": "C",
+      "scenarioFlow": "workspace",
+      "catalogSize": 60,
+      "timeoutMs": 10000,
+      "requestedModel": "gemini-3.5-flash-lite",
+      "returnedModel": null,
+      "ok": false,
+      "timedOut": false,
+      "httpStatus": 503,
+      "errorCategory": "SERVICE_UNAVAILABLE",
+      "errorMessage": "{\"error\":{\"code\":503,\"message\":\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\"status\":\"UNAVAILABLE\"}}",
+      "providerLatencyMs": 3131,
+      "localValidationMs": 0.01,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "totalTokens": 0,
+      "actualCost2026Usd": 0,
+      "actualCost2027Usd": 0,
+      "evaluation": {
+        "weightedScore": 0,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 0
+        },
+        "failures": [
+          "Request failed or timed out: SERVICE_UNAVAILABLE"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    }
+  ]
+}

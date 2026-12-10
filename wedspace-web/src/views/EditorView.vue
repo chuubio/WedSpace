@@ -2,20 +2,24 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import { clampPosisiItem, normalisasiRotasi } from '../utils/layoutBounds'
+import { clampPosisiItem, normalisasiRotasi, reclampItemsUntukVenue, hitungFootprintItem } from '../utils/layoutBounds'
+import { computeGroupMove, computeGroupRotation, computeGroupDuplicate } from '../utils/groupTransform'
+import { isEditableTarget } from '../utils/marqueeSelection'
+import { buildSavePayloadItems, remapEditorStateAfterSave } from '../utils/editorStateSync'
 import EditorHeader from '../components/editor/EditorHeader.vue'
 import EditorStatusBar from '../components/editor/EditorStatusBar.vue'
 import DecorationPanel from '../components/editor/DecorationPanel.vue'
 import LayoutCanvas from '../components/editor/LayoutCanvas.vue'
 import PropertiesPanel from '../components/editor/PropertiesPanel.vue'
 import NotesPanel from '../components/editor/NotesPanel.vue'
-import AiWorkspacePanel from '../components/editor/AiWorkspacePanel.vue'
+import SavedRecommendationPanel from '../components/editor/SavedRecommendationPanel.vue'
+import BulkArrangementPanel from '../components/editor/BulkArrangementPanel.vue'
 import UnsavedLeaveModal from '../components/UnsavedLeaveModal.vue'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../config/api'
 
 // Data Proyek & Rancangan
 const rancangan = ref(null)
@@ -60,7 +64,11 @@ function toggleThemeMode() {
 const zoom = ref(1.0)
 const gridVisible = ref(true)
 const snapToGrid = ref(true)
-const activeToolPanel = ref(null) // null | 'notes' | 'ai'
+const activeToolPanel = ref(null) // null | 'notes' | 'recommendations' | 'bulk'
+const bulkPreview = ref(null)
+const bulkPlacementActive = ref(false)
+const bulkCursorPos = ref(null)
+const bulkPanelRef = ref(null)
 const canvasRef = ref(null)
 
 // Floating Panels State (default terbuka di desktop, seperti Workspace 3D)
@@ -88,19 +96,52 @@ function toggleRightPanel() {
 async function onUpdateVenueSize({ panjang_venue, lebar_venue }) {
   const proyekId = proyek.value?.id
   if (!proyekId || updatingVenue.value) return
+
+  const nextW = Number(panjang_venue)
+  const nextD = Number(lebar_venue)
+  if (!Number.isFinite(nextW) || !Number.isFinite(nextD) || nextW <= 0 || nextD <= 0) {
+    errorSimpan.value = 'Ukuran venue harus lebih besar dari 0 meter.'
+    return
+  }
+
+  // Validasi dan hitung re-clamp sebelum mengirim perubahan ukuran venue ke backend
+  const reclampResult = reclampItemsUntukVenue(items.value, nextW * 100, nextD * 100)
+  if (reclampResult.oversizedItems.length > 0) {
+    const daftarNama = reclampResult.oversizedItems
+      .slice(0, 3)
+      .map((o) => `"${o.nama}"`)
+      .join(', ')
+    const tambahan =
+      reclampResult.oversizedItems.length > 3
+        ? ` dan ${reclampResult.oversizedItems.length - 3} dekorasi lainnya`
+        : ''
+    errorSimpan.value = `Ukuran venue ${nextW}m × ${nextD}m terlalu kecil untuk dekorasi ${daftarNama}${tambahan}. Perbesar ukuran venue atau atur/hapus dekorasi tersebut terlebih dahulu.`
+    return
+  }
+
   updatingVenue.value = true
   errorSimpan.value = ''
   try {
     const res = await fetch(`${API}/proyek/${proyekId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...auth.authHeader() },
-      body: JSON.stringify({ panjang_venue, lebar_venue }),
+      body: JSON.stringify({ panjang_venue: nextW, lebar_venue: nextD }),
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(body.pesan || 'Gagal memperbarui ukuran venue.')
-    proyek.value = { ...(proyek.value || {}), ...(body.data || { panjang_venue, lebar_venue }) }
-    pesanSukses.value = `Ukuran venue diperbarui menjadi ${panjang_venue}m × ${lebar_venue}m & tersinkron ke Proyek Saya!`
-    setTimeout(() => { pesanSukses.value = '' }, 3500)
+
+    proyek.value = { ...(proyek.value || {}), ...(body.data || { panjang_venue: nextW, lebar_venue: nextD }) }
+
+    if (reclampResult.hasChanges) {
+      pushHistory()
+      items.value = reclampResult.items
+      isDirty.value = true
+      const jumlahGeser = reclampResult.clampedItems.length
+      pesanSukses.value = `Ukuran venue diperbarui menjadi ${nextW}m × ${nextD}m. ${jumlahGeser} dekorasi disesuaikan otomatis ke dalam batas venue — jangan lupa klik Simpan.`
+    } else {
+      pesanSukses.value = `Ukuran venue diperbarui menjadi ${nextW}m × ${nextD}m & tersinkron ke Proyek Saya!`
+    }
+    setTimeout(() => { pesanSukses.value = '' }, 4000)
   } catch (err) {
     errorSimpan.value = err.message || 'Gagal memperbarui ukuran venue.'
   } finally {
@@ -185,6 +226,7 @@ async function muatRancangan() {
       posisi_y: Number(di.posisi_y || 0),
       rotasi: normalisasiRotasi(di.rotasi || 0),
       jumlah: Math.max(1, Number(di.jumlah || 1)),
+      transform_3d: di.transform_3d ? { ...di.transform_3d } : null,
       Decoration: di.Decoration || {},
     }))
 
@@ -266,17 +308,17 @@ function onUpdateProp({ key, value }) {
   const current = items.value[idx]
   const updated = { ...current, [key]: value }
 
-  if (key === 'rotasi' && ukuranValid.value) {
-    const itemW = Number(current.Decoration?.panjang || 100)
-    const itemH = Number(current.Decoration?.lebar || 100)
+  if ((key === 'rotasi' || key === 'transform_3d') && ukuranValid.value) {
+    const fp = hitungFootprintItem(updated)
     const clamped = clampPosisiItem(
       current.posisi_x,
       current.posisi_y,
-      itemW,
-      itemH,
-      value,
+      fp.baseW,
+      fp.baseH,
+      updated.rotasi || 0,
       panjangVenue.value * 100,
-      lebarVenue.value * 100
+      lebarVenue.value * 100,
+      { scaleX: fp.scaleX, scaleZ: fp.scaleZ }
     )
     updated.posisi_x = clamped.posisi_x
     updated.posisi_y = clamped.posisi_y
@@ -286,44 +328,55 @@ function onUpdateProp({ key, value }) {
   isDirty.value = true
 }
 
-// Duplikasi satu atau beberapa item terpilih
+// Duplikasi satu atau beberapa item terpilih (preservasi jarak relatif grup)
 function onDuplikasiItem(itemTarget = null) {
   const targets = itemTarget
     ? [itemTarget]
     : items.value.filter((i) => selectedItemIds.value.includes(i.id))
   if (targets.length === 0) return
 
-  pushHistory()
   const venueW = panjangVenue.value * 100
   const venueH = lebarVenue.value * 100
-  const newIds = []
+  const dupRes = computeGroupDuplicate(targets, venueW, venueH, 40)
+  if (!dupRes.ok) {
+    errorSimpan.value = dupRes.reason
+    setTimeout(() => { errorSimpan.value = '' }, 4000)
+    return
+  }
 
-  for (const t of targets) {
-    const itemW = Number(t.Decoration?.panjang || 100)
-    const itemH = Number(t.Decoration?.lebar || 100)
-    const clamped = clampPosisiItem(
-      t.posisi_x + 30,
-      t.posisi_y + 30,
-      itemW,
-      itemH,
-      t.rotasi || 0,
-      venueW,
-      venueH
-    )
-    const clone = {
-      id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      decoration_id: t.decoration_id,
-      posisi_x: clamped.posisi_x,
-      posisi_y: clamped.posisi_y,
-      rotasi: t.rotasi || 0,
-      jumlah: t.jumlah || 1,
-      Decoration: { ...t.Decoration },
-    }
+  pushHistory()
+  const newIds = []
+  for (const clone of dupRes.clones) {
     items.value.push(clone)
     newIds.push(clone.id)
   }
 
   selectedItemIds.value = newIds
+  isDirty.value = true
+}
+
+// Putar seluruh objek terpilih bersama-sama mengelilingi poros (pivot) grup
+function onRotateSelectedGroup(deltaDeg) {
+  const targets = items.value.filter(
+    (i) => selectedItemIds.value.includes(i.id) && !lockedItemIds.value.includes(i.id)
+  )
+  if (targets.length === 0) return
+
+  const rotRes = computeGroupRotation(targets, deltaDeg, panjangVenue.value * 100, lebarVenue.value * 100)
+  if (!rotRes.ok) {
+    errorSimpan.value = rotRes.reason
+    setTimeout(() => { errorSimpan.value = '' }, 4000)
+    return
+  }
+
+  pushHistory()
+  const updateMap = new Map(rotRes.updates.map((u) => [u.id, u]))
+  items.value = items.value.map((it) => {
+    const u = updateMap.get(it.id)
+    if (!u) return it
+    return { ...it, posisi_x: u.posisi_x, posisi_y: u.posisi_y, rotasi: u.rotasi }
+  })
+  errorSimpan.value = ''
   isDirty.value = true
 }
 
@@ -388,16 +441,10 @@ async function simpanRancangan() {
   pesanSukses.value = ''
 
   try {
+    const prevItems = items.value
     const payload = {
       nama_rancangan: rancangan.value.nama_rancangan,
-      item: items.value.map((i) => ({
-        id: typeof i.id === 'number' ? i.id : undefined,
-        decoration_id: i.decoration_id,
-        posisi_x: Math.round(i.posisi_x),
-        posisi_y: Math.round(i.posisi_y),
-        rotasi: normalisasiRotasi(i.rotasi || 0),
-        jumlah: Math.max(1, parseInt(i.jumlah || 1, 10)),
-      })),
+      item: buildSavePayloadItems(prevItems),
     }
 
     const res = await fetch(`${API}/rancangan/${rancangan.value.id}`, {
@@ -412,10 +459,6 @@ async function simpanRancangan() {
       throw new Error(data.pesan || 'Gagal menyimpan rancangan.')
     }
 
-    const prevSelectedIndices = selectedItemIds.value
-      .map((id) => items.value.findIndex((i) => i.id === id))
-      .filter((idx) => idx !== -1)
-
     rancangan.value = data.data
     if (data.data?.proyek || data.data?.Project) {
       proyek.value = data.data.proyek || data.data.Project
@@ -423,19 +466,34 @@ async function simpanRancangan() {
     notes.value = data.data?.DesignNotes || notes.value
 
     const freshDesignItems = data.data?.DesignItems || []
-    items.value = freshDesignItems.map((di) => ({
+    const nextItems = freshDesignItems.map((di) => ({
       id: di.id,
       decoration_id: di.decoration_id,
       posisi_x: Number(di.posisi_x || 0),
       posisi_y: Number(di.posisi_y || 0),
       rotasi: normalisasiRotasi(di.rotasi || 0),
       jumlah: Math.max(1, Number(di.jumlah || 1)),
+      transform_3d: di.transform_3d ? { ...di.transform_3d } : null,
       Decoration: di.Decoration || {},
     }))
 
-    selectedItemIds.value = prevSelectedIndices
-      .map((idx) => items.value[idx]?.id)
-      .filter(Boolean)
+    const remapped = remapEditorStateAfterSave({
+      prevItems,
+      freshItems: nextItems,
+      serverIdMap: data.item_id_map || {},
+      selectedItemIds: selectedItemIds.value,
+      hiddenItemIds: hiddenItemIds.value,
+      lockedItemIds: lockedItemIds.value,
+      historyPast: historyPast.value,
+      historyFuture: historyFuture.value,
+    })
+
+    items.value = nextItems
+    selectedItemIds.value = remapped.selectedItemIds
+    hiddenItemIds.value = remapped.hiddenItemIds
+    lockedItemIds.value = remapped.lockedItemIds
+    historyPast.value = remapped.historyPast
+    historyFuture.value = remapped.historyFuture
 
     isDirty.value = false
     pesanSukses.value = 'Rancangan layout 2D berhasil disimpan!'
@@ -453,30 +511,99 @@ async function simpanRancangan() {
 function toggleToolPanel(panel) {
   const next = activeToolPanel.value === panel ? null : panel
   activeToolPanel.value = next
+  if (next !== 'bulk') {
+    bulkPlacementActive.value = false
+    bulkPreview.value = null
+    bulkCursorPos.value = null
+  }
   if (next && typeof window !== 'undefined' && window.innerWidth < 1024) {
     leftPanelOpen.value = false
   }
 }
 
-function onAiApplied(freshDesign) {
+function onBulkConfirmClick2D() {
+  if (!bulkPlacementActive.value) return
+  bulkPanelRef.value?.confirmPlacement?.()
+}
+
+function onBulkApplied(responseBody) {
+  bulkPlacementActive.value = false
+  bulkPreview.value = null
+  bulkCursorPos.value = null
+  const freshDesign = responseBody?.data
   if (!freshDesign) return
   pushHistory()
-  rancangan.value = freshDesign
-  if (freshDesign.proyek || freshDesign.Project) {
-    proyek.value = freshDesign.proyek || freshDesign.Project
-  }
-  notes.value = freshDesign.DesignNotes || []
-  items.value = (freshDesign.DesignItems || []).map((di) => ({
+  const addedIds = new Set((responseBody.created_item_ids || []).map(Number))
+  const mappedFresh = (freshDesign.DesignItems || []).map((di) => ({
     id: di.id,
     decoration_id: di.decoration_id,
     posisi_x: Number(di.posisi_x || 0),
     posisi_y: Number(di.posisi_y || 0),
     rotasi: normalisasiRotasi(di.rotasi || 0),
     jumlah: Math.max(1, Number(di.jumlah || 1)),
+    transform_3d: di.transform_3d ? { ...di.transform_3d } : null,
     Decoration: di.Decoration || {},
   }))
-  pesanSukses.value = 'Aksi AI Workspace berhasil diterapkan dan disimpan!'
-  setTimeout(() => { pesanSukses.value = '' }, 3500)
+
+  if (isDirty.value && addedIds.size > 0) {
+    const existingIds = new Set(items.value.map((it) => Number(it.id)))
+    const newlyAdded = mappedFresh.filter((di) => addedIds.has(Number(di.id)) && !existingIds.has(Number(di.id)))
+    items.value = [...items.value, ...newlyAdded]
+  } else {
+    rancangan.value = freshDesign
+    if (freshDesign.proyek || freshDesign.Project) {
+      proyek.value = freshDesign.proyek || freshDesign.Project
+    }
+    items.value = mappedFresh
+  }
+
+  // Otomatis pilih grup objek yang baru ditempatkan agar siap untuk aksi grup atau edit individu
+  if (Array.isArray(responseBody.created_item_ids) && responseBody.created_item_ids.length > 0) {
+    selectedItemIds.value = responseBody.created_item_ids.map(Number)
+  }
+
+  const count = responseBody.created_count || 0
+  pesanSukses.value = responseBody.already_applied
+    ? 'Susun Massal ini sudah diterapkan sebelumnya (tanpa duplikasi).'
+    : `Susun Massal berhasil: ${count} objek ditambahkan ke denah.`
+  setTimeout(() => { pesanSukses.value = '' }, 4000)
+}
+
+function onRecommendationApplied(appliedPayload) {
+  const freshDesign = appliedPayload?.rancangan
+  if (!freshDesign) return
+  pushHistory()
+  const addedIds = new Set((appliedPayload.added_items || []).map((a) => Number(a.design_item_id)))
+  const mappedFresh = (freshDesign.DesignItems || []).map((di) => ({
+    id: di.id,
+    decoration_id: di.decoration_id,
+    posisi_x: Number(di.posisi_x || 0),
+    posisi_y: Number(di.posisi_y || 0),
+    rotasi: normalisasiRotasi(di.rotasi || 0),
+    jumlah: Math.max(1, Number(di.jumlah || 1)),
+    transform_3d: di.transform_3d ? { ...di.transform_3d } : null,
+    Decoration: di.Decoration || {},
+  }))
+
+  if (isDirty.value && addedIds.size > 0) {
+    // Pertahankan perubahan lokal yang belum disimpan, hanya tambahkan item baru dari rekomendasi
+    const existingIds = new Set(items.value.map((it) => Number(it.id)))
+    const newlyAdded = mappedFresh.filter((di) => addedIds.has(Number(di.id)) && !existingIds.has(Number(di.id)))
+    items.value = [...items.value, ...newlyAdded]
+  } else {
+    rancangan.value = freshDesign
+    if (freshDesign.proyek || freshDesign.Project) {
+      proyek.value = freshDesign.proyek || freshDesign.Project
+    }
+    notes.value = freshDesign.DesignNotes || []
+    items.value = mappedFresh
+  }
+
+  const count = appliedPayload.added_items?.length || 0
+  pesanSukses.value = count > 0
+    ? `${count} dekorasi dari rekomendasi tersimpan ditambahkan ke denah.`
+    : 'Rekomendasi tersimpan berhasil disinkronkan.'
+  setTimeout(() => { pesanSukses.value = '' }, 4000)
 }
 
 // Zoom Handlers
@@ -500,8 +627,7 @@ function onZoomFit() {
 
 // Global Keyboard Shortcuts
 function onGlobalKeyDown(e) {
-  const tag = e.target?.tagName?.toLowerCase()
-  const isTyping = ['input', 'textarea', 'select'].includes(tag)
+  const isTyping = isEditableTarget(e.target)
 
   // Ctrl+S / Cmd+S selalu simpan
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
@@ -529,7 +655,11 @@ function onGlobalKeyDown(e) {
     return
   }
   if (e.key === 'Escape') {
-    if (activeToolPanel.value) {
+    if (bulkPlacementActive.value) {
+      bulkPlacementActive.value = false
+      bulkPreview.value = null
+      bulkCursorPos.value = null
+    } else if (activeToolPanel.value) {
       activeToolPanel.value = null
     } else {
       selectedItemIds.value = []
@@ -734,6 +864,10 @@ onUnmounted(() => {
         :zoom="zoom"
         :grid-visible="gridVisible"
         :snap-to-grid="snapToGrid"
+        :bulk-preview="bulkPreview"
+        :bulk-placement-active="bulkPlacementActive"
+        @bulk-cursor-move="bulkCursorPos = $event"
+        @bulk-confirm-click="onBulkConfirmClick2D"
         @select-items="selectedItemIds = $event"
         @update-items="onUpdateItems"
         @interaction-start="pushHistory"
@@ -831,7 +965,7 @@ onUnmounted(() => {
       <i class="fa-solid fa-chevron-left text-xs"></i>
     </button>
 
-    <!-- Floating Right Panel: Properti & Lapisan OR Catatan / AI Drawer -->
+    <!-- Floating Right Panel: Properti & Lapisan OR Catatan / Rekomendasi Tersimpan -->
     <div
       v-if="!memuat && !error && ukuranValid"
       class="absolute top-[4.625rem] bottom-[3.25rem] right-3.5 z-20 w-[16.5rem] max-w-[calc(100vw-1.75rem)] xl:w-[17.5rem] transition-[transform,opacity] duration-200 ease-out will-change-transform"
@@ -852,14 +986,37 @@ onUnmounted(() => {
         />
       </div>
       <div
-        v-else-if="activeToolPanel === 'ai' && rancangan?.id"
+        v-else-if="activeToolPanel === 'recommendations' && rancangan?.id && proyek?.id"
         class="ws2d-drawer-themed h-full overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
-        <AiWorkspacePanel
+        <SavedRecommendationPanel
+          :project-id="proyek.id"
           :design-id="rancangan.id"
           mode="2d"
-          @applied="onAiApplied"
+          :dark-mode="isDarkMode"
+          @applied="onRecommendationApplied"
           @tutup="activeToolPanel = null"
+        />
+      </div>
+      <div
+        v-else-if="activeToolPanel === 'bulk' && rancangan?.id && proyek"
+        class="h-full overflow-hidden rounded-[16px] shadow-[0_12px_32px_rgba(20,5,10,0.42)]"
+      >
+        <BulkArrangementPanel
+          ref="bulkPanelRef"
+          :design-id="rancangan.id"
+          :proyek="proyek"
+          :existing-items="items"
+          :existing-elements-3-d="rancangan.Design3DElements || []"
+          :existing-structures-2-d="rancangan.DesignStructures || []"
+          :placement-active="bulkPlacementActive"
+          :cursor-pos="bulkCursorPos"
+          mode="2d"
+          :dark-mode="isDarkMode"
+          @update:placement-active="bulkPlacementActive = $event"
+          @preview="bulkPreview = $event"
+          @applied="onBulkApplied"
+          @tutup="activeToolPanel = null; bulkPlacementActive = false; bulkPreview = null; bulkCursorPos = null"
         />
       </div>
       <PropertiesPanel
@@ -884,6 +1041,7 @@ onUnmounted(() => {
         @update-prop="onUpdateProp"
         @update-venue-size="onUpdateVenueSize"
         @duplikasi-item="onDuplikasiItem"
+        @rotate-group="onRotateSelectedGroup"
         @hapus-item="onHapusItem"
         @toggle-grid="gridVisible = !gridVisible"
         @toggle-snap="snapToGrid = !snapToGrid"

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '../../stores/auth'
-import { renderAssetThumbnail } from '../../utils/workspace3d/AssetThumbnail'
+import DecorationThumbnail from '../DecorationThumbnail.vue'
 
 const props = defineProps({
   activeTool: { type: String, default: 'select' },
@@ -21,7 +21,8 @@ const emit = defineEmits([
 ])
 
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API, API_BASE } from '../../config/api'
+import { resolveDecorationImageUrl } from '../../utils/mediaUrl'
 
 const mainTab = ref('struktur') // 'struktur' | 'aset' | 'tampilan'
 const selectedCategory = ref(null) // null = daftar folder kategori | '__saya__' | '<NamaKategori>'
@@ -224,37 +225,6 @@ const daftarFilter = computed(() => {
 })
 
 const tampilkanGridAset = computed(() => Boolean(selectedCategory.value) || Boolean(cari.value.trim()))
-
-function resolveThumbnail(d) {
-  // 1. Gambar asli dekorasi yang diunggah (jika ada & tidak gagal dimuat)
-  if (d?.gambar && !gagalMuatGambar.value[`img_${d.id}`]) {
-    let url = d.gambar.startsWith('http') ? d.gambar : `http://localhost:3000${d.gambar}`
-    if (d.visibility === 'private' && auth?.token) {
-      url += `${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(auth.token)}`
-    }
-    return { src: url, isPhoto: true }
-  }
-  // 2. Thumbnail resmi dari Model3DLibrary (jika ada)
-  if (d?.Model3DLibrary?.thumbnail_path && !gagalMuatGambar.value[`lib_${d.id}`]) {
-    const tp = d.Model3DLibrary.thumbnail_path
-    const url = tp.startsWith('http') ? tp : `http://localhost:3000${tp}`
-    return { src: url, isPhoto: true }
-  }
-  // 3. Preview render 3D nyata dari objek prosedural yang sama persis dengan yang masuk ke workspace
-  const preview3d = renderAssetThumbnail(d)
-  if (preview3d) {
-    return { src: preview3d, isPhoto: false }
-  }
-  return { src: '', isPhoto: false }
-}
-
-function onThumbError(d) {
-  if (d?.gambar && !gagalMuatGambar.value[`img_${d.id}`]) {
-    gagalMuatGambar.value = { ...gagalMuatGambar.value, [`img_${d.id}`]: true }
-  } else if (d?.Model3DLibrary?.thumbnail_path && !gagalMuatGambar.value[`lib_${d.id}`]) {
-    gagalMuatGambar.value = { ...gagalMuatGambar.value, [`lib_${d.id}`]: true }
-  }
-}
 
 function ikonKategori(kategori) {
   const k = String(kategori || '').toLowerCase()
@@ -551,19 +521,11 @@ onMounted(muatKatalog)
             @click="$emit('add-decoration', d)"
           >
             <div class="relative aspect-[4/3] w-full bg-slate-50 overflow-hidden">
-              <img
-                v-if="resolveThumbnail(d).src"
-                :src="resolveThumbnail(d).src"
-                :alt="d.nama_dekorasi"
-                class="h-full w-full transition-transform duration-200 group-hover:scale-105"
-                :class="resolveThumbnail(d).isPhoto ? 'object-cover' : 'object-contain p-1'"
-                loading="lazy"
-                @error="onThumbError(d)"
+              <DecorationThumbnail
+                :dekorasi="d"
+                :compact="true"
+                img-class="group-hover:scale-105"
               />
-              <div v-else class="flex h-full w-full flex-col items-center justify-center gap-1 bg-slate-100 text-slate-400">
-                <i :class="['fa-solid text-lg', ikonKategori(d.kategori)]"></i>
-                <span class="text-[0.625rem] font-medium">{{ d.kategori }}</span>
-              </div>
               <span class="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/95 text-[#7E131D] shadow-2xs ring-1 ring-slate-200 group-hover:bg-[#7E131D] group-hover:text-white transition">
                 <i class="fa-solid fa-plus text-[0.625rem]"></i>
               </span>

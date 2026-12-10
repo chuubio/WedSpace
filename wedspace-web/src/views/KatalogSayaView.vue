@@ -2,13 +2,16 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useAiGenerationStore } from '../stores/aiGeneration'
 import DecorationCard from '../components/DecorationCard.vue'
 import DecorationDetailModal from '../components/DecorationDetailModal.vue'
 import DecorationFormModal from '../components/DecorationFormModal.vue'
+import AiDecorationCreatorModal from '../components/AiDecorationCreatorModal.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
 
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+const aiGenStore = useAiGenerationStore()
+import { API_URL as API } from '../config/api'
 
 const daftar = ref([])
 const sibuk = ref(false)
@@ -22,6 +25,7 @@ const filterKategori = ref('')
 
 // State Modals
 const modalForm = ref(false)
+const modalAiCreator = ref(false)
 const sedangEdit = ref(null)
 const terpilihDetail = ref(null)
 const modalHapus = ref(null)
@@ -83,6 +87,15 @@ function onFormBerhasil(payload) {
     pesanSukses.value = ''
   }, 4000)
 }
+
+watch(
+  () => aiGenStore.lastSavedDecoration,
+  (saved) => {
+    if (saved) {
+      muat()
+    }
+  }
+)
 
 function mintaKonfirmasiHapus(d) {
   modalHapus.value = d
@@ -166,13 +179,22 @@ onMounted(muat)
         </p>
       </div>
 
-      <button
-        type="button"
-        class="ws-btn-cream px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
-        @click="bukaTambah"
-      >
-        <i class="fa-solid fa-plus mr-2 text-xs text-crimson"></i>Tambah Dekorasi
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          class="rounded-[3px] border border-ivory/35 bg-crimson px-4 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-ivory shadow-sm hover:bg-crimson-dark transition"
+          @click="modalAiCreator = true"
+        >
+          <i class="fa-solid fa-wand-magic-sparkles mr-2 text-xs"></i>Buat Dekorasi dengan AI
+        </button>
+        <button
+          type="button"
+          class="ws-btn-cream px-5 py-2.5 text-xs uppercase tracking-[0.08em]"
+          @click="bukaTambah"
+        >
+          <i class="fa-solid fa-plus mr-2 text-xs text-crimson"></i>Tambah Dekorasi
+        </button>
+      </div>
     </div>
 
     <!-- Tab Navigation Switcher on Deep Maroon -->
@@ -334,6 +356,12 @@ onMounted(muat)
       :dekorasi="sedangEdit"
       @tutup="modalForm = false"
       @berhasil="onFormBerhasil"
+    />
+
+    <!-- Modal Buat Dekorasi dengan AI (Non-Blocking Background Job) -->
+    <AiDecorationCreatorModal
+      :tampil="modalAiCreator"
+      @tutup="modalAiCreator = false"
     />
 
     <!-- Modal Detail Dekorasi -->

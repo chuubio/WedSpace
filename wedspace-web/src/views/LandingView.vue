@@ -221,9 +221,9 @@ const tahapan = [
         <li
           v-for="step in tahapan"
           :key="step.nomor"
-          class="border-t border-ivory/22 pt-5"
+          class="ws-cara-kerja-step -mx-3 rounded-[3px] border-t border-ivory/22 px-3 pb-4 pt-5"
         >
-          <span class="font-heading text-3xl font-light text-ivory/45">
+          <span class="ws-cara-kerja-num font-heading text-3xl font-light text-ivory/45">
             {{ step.nomor }}
           </span>
           <h3 class="font-heading mt-3 text-lg font-bold leading-snug text-ivory sm:text-xl">
@@ -339,3 +339,43 @@ const tahapan = [
     </div>
   </section>
 </template>
+
+<style scoped>
+.ws-cara-kerja-step {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.ws-cara-kerja-num {
+  transition: color 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ws-cara-kerja-step:hover {
+    transform: translateY(-3px) scale(1.01);
+    border-top-color: rgba(255, 245, 225, 0.72);
+    background-color: rgba(255, 245, 225, 0.05);
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.38);
+  }
+
+  .ws-cara-kerja-step:hover .ws-cara-kerja-num {
+    color: rgba(255, 245, 225, 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-cara-kerja-step,
+  .ws-cara-kerja-num {
+    transition: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ws-cara-kerja-step:hover {
+      transform: none;
+    }
+  }
+}
+</style>

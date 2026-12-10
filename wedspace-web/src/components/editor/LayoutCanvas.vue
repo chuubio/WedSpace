@@ -1,11 +1,13 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '../../stores/auth'
-import { clampPosisiItem, normalisasiRotasi } from '../../utils/layoutBounds'
+import { resolveDecorationImageUrl } from '../../utils/mediaUrl'
+import { clampPosisiItem, normalisasiRotasi, hitungFootprintItem, computeItemLabelLayout } from '../../utils/layoutBounds'
+import { computeGroupMove } from '../../utils/groupTransform'
 import {
   hasGlbModel,
-  renderAsset2DFrontThumbnail,
-  loadAsset2DFrontThumbnail,
+  renderAsset2DTopDownThumbnail,
+  loadAsset2DTopDownThumbnail,
 } from '../../utils/workspace3d/AssetThumbnail'
 
 const props = defineProps({
@@ -20,6 +22,8 @@ const props = defineProps({
   zoom: { type: Number, default: 1.0 },
   gridVisible: { type: Boolean, default: true },
   snapToGrid: { type: Boolean, default: true },
+  bulkPreview: { type: Object, default: null },
+  bulkPlacementActive: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
@@ -30,6 +34,8 @@ const emit = defineEmits([
   'delete-selected',
   'wheel-zoom',
   'open-notes',
+  'bulk-cursor-move',
+  'bulk-confirm-click',
 ])
 
 const auth = useAuthStore()
@@ -57,6 +63,10 @@ const rulerTicksY = computed(() => {
 
 const visibleItems = computed(() =>
   props.items.filter((i) => !props.hiddenItemIds.includes(i.id))
+)
+
+const selectedVisibleItems = computed(() =>
+  visibleItems.value.filter((i) => props.selectedItemIds.includes(i.id))
 )
 
 // Viewport container ref
@@ -121,17 +131,17 @@ function isLocked(id) {
 }
 
 const gagalMuatGambar = ref({})
-const front2DThumbs = ref({})
+const topDown2DThumbs = ref({})
 
 watch(
   () => props.items,
   (list) => {
     for (const item of list || []) {
       const d = item?.Decoration
-      if (!d?.id || front2DThumbs.value[d.id] || !hasGlbModel(d)) continue
-      loadAsset2DFrontThumbnail(d, auth.token).then((url) => {
+      if (!d?.id || topDown2DThumbs.value[d.id] || !hasGlbModel(d)) continue
+      loadAsset2DTopDownThumbnail(d, auth.token).then((url) => {
         if (url) {
-          front2DThumbs.value = { ...front2DThumbs.value, [d.id]: url }
+          topDown2DThumbs.value = { ...topDown2DThumbs.value, [d.id]: url }
         }
       })
     }
@@ -143,17 +153,13 @@ function urlGambar(d) {
   if (!d) return ''
   // 1. Jika aset khusus unggahan 2D (punya gambar dan bukan model GLB), tampilkan gambar aslinya
   if (d.gambar && !hasGlbModel(d) && !gagalMuatGambar.value[`img_${d.id}`]) {
-    let url = d.gambar.startsWith('http') ? d.gambar : `http://localhost:3000${d.gambar}`
-    if (d.visibility === 'private' && auth?.token) {
-      url += `${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(auth.token)}`
-    }
-    return url
+    return resolveDecorationImageUrl(d)
   }
-  // 2. Render tampak depan lurus (ortografis, latar transparan) khusus Workspace 2D
-  if (front2DThumbs.value[d.id]) {
-    return front2DThumbs.value[d.id]
+  // 2. Render tampak atas langsung (ortografis +Y -> center, latar transparan) khusus kanvas denah Workspace 2D
+  if (topDown2DThumbs.value[d.id]) {
+    return topDown2DThumbs.value[d.id]
   }
-  return renderAsset2DFrontThumbnail(d) || ''
+  return renderAsset2DTopDownThumbnail(d) || ''
 }
 
 function onGambarError(d) {
@@ -181,8 +187,39 @@ function eventToVenueCm(clientX, clientY) {
   }
 }
 
-// Mouse Wheel Zoom
+// Mouse Wheel Zoom + Trackpad Two-Finger Pan & Pinch-to-Zoom
 function onWheel(e) {
+  // Pinch-to-zoom (ctrlKey=true pada trackpad laptop) atau Ctrl+Wheel -> zoom ke arah kursor
+  if (e.ctrlKey) {
+    const rawDelta = -e.deltaY * 0.005
+    const clampedDelta = Math.max(-0.25, Math.min(0.25, rawDelta))
+    if (Math.abs(clampedDelta) > 0.001) {
+      if (containerRef.value) {
+        const rect = containerRef.value.getBoundingClientRect()
+        const cursorRelX = e.clientX - (rect.left + rect.width / 2)
+        const cursorRelY = e.clientY - (rect.top + rect.height / 2)
+        const oldZoom = props.zoom || 1
+        const nextZoom = Math.max(0.25, Math.min(3.0, Number((oldZoom + clampedDelta).toFixed(3))))
+        const ratio = nextZoom / oldZoom
+        panX.value = cursorRelX - (cursorRelX - panX.value) * ratio
+        panY.value = cursorRelY - (cursorRelY - panY.value) * ratio
+      }
+      emit('wheel-zoom', clampedDelta)
+    }
+    return
+  }
+
+  // Two-finger touchpad pan (horizontal/diagonal, atau geser vertikal halus tanpa notch mouse)
+  const isTrackpadPan =
+    Math.abs(e.deltaX) > 0 ||
+    (e.deltaMode === 0 && Math.abs(e.deltaY) > 0 && Math.abs(e.deltaY) < 40)
+  if (isTrackpadPan) {
+    panX.value -= e.deltaX
+    panY.value -= e.deltaY
+    return
+  }
+
+  // Mouse wheel vertikal biasa -> zoom kanvas 2D
   const delta = e.deltaY < 0 ? 0.1 : -0.1
   emit('wheel-zoom', delta)
 }
@@ -238,13 +275,22 @@ function hitungAlignmentGuides(movingId, x, y, w, h) {
   return { x: snappedX, y: snappedY }
 }
 
-// Canvas Pointer Down (Deselect + Pan)
+// Canvas Pointer Down (Priority: Bulk Preview > Empty Canvas Pan & Deselect)
 function onCanvasPointerDown(e) {
   if (e.pointerType === 'mouse' && e.button !== 0) return
+  if (props.bulkPlacementActive) {
+    const posCm = eventToVenueCm(e.clientX, e.clientY)
+    emit('bulk-cursor-move', posCm)
+    emit('bulk-confirm-click', posCm)
+    return
+  }
   if (activePointerId.value !== null) return
   if (e.target.closest('.interactive-item')) return
 
-  emit('select-items', [])
+  if (!e.shiftKey) {
+    emit('select-items', [])
+  }
+
   isPanning.value = true
   activePointerId.value = e.pointerId
   activeCaptureTarget.value = e.currentTarget || null
@@ -255,8 +301,16 @@ function onCanvasPointerDown(e) {
   } catch (err) {}
 }
 
-// Item Pointer Down (Select / Multi-select + Drag)
+// Item Pointer Down (Select / Shift+Click Multi-select + Drag)
 function onItemPointerDown(e, item) {
+  if (props.bulkPlacementActive) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    e.stopPropagation()
+    const posCm = eventToVenueCm(e.clientX, e.clientY)
+    emit('bulk-cursor-move', posCm)
+    emit('bulk-confirm-click', posCm)
+    return
+  }
   if (e.pointerType === 'mouse' && e.button !== 0) return
   if (activePointerId.value !== null) return
   e.stopPropagation()
@@ -289,14 +343,19 @@ function onItemPointerDown(e, item) {
   const idsToMove = nextSelected.filter((id) => !isLocked(id))
   dragInitialPositions.value = props.items
     .filter((i) => idsToMove.includes(i.id))
-    .map((i) => ({
-      id: i.id,
-      posisi_x: i.posisi_x,
-      posisi_y: i.posisi_y,
-      w: Number(i.Decoration?.panjang || 100),
-      h: Number(i.Decoration?.lebar || 100),
-      rotasi: i.rotasi || 0,
-    }))
+    .map((i) => {
+      const fp = hitungFootprintItem(i)
+      return {
+        id: i.id,
+        posisi_x: i.posisi_x,
+        posisi_y: i.posisi_y,
+        w: fp.baseW,
+        h: fp.baseH,
+        scaleX: fp.scaleX,
+        scaleZ: fp.scaleZ,
+        rotasi: i.rotasi || 0,
+      }
+    })
 
   try {
     e.currentTarget?.setPointerCapture?.(e.pointerId)
@@ -336,6 +395,11 @@ function onRotateHandlePointerDown(e, item) {
 }
 
 function onPointerMove(e) {
+  if (props.bulkPlacementActive && activePointerId.value === null) {
+    const posCm = eventToVenueCm(e.clientX, e.clientY)
+    emit('bulk-cursor-move', posCm)
+    return
+  }
   if (activePointerId.value === null || e.pointerId !== activePointerId.value) return
 
   // 1. Panning canvas
@@ -367,23 +431,25 @@ function onPointerMove(e) {
       nextX = aligned.x
       nextY = aligned.y
 
-      const clamped = clampPosisiItem(nextX, nextY, init.w, init.h, init.rotasi, venueWidthCm.value, venueHeightCm.value)
+      const clamped = clampPosisiItem(nextX, nextY, init.w, init.h, init.rotasi, venueWidthCm.value, venueHeightCm.value, { scaleX: init.scaleX, scaleZ: init.scaleZ })
       updates.push({ id: init.id, posisi_x: clamped.posisi_x, posisi_y: clamped.posisi_y })
     } else {
       alignmentGuides.value = { x: [], y: [] }
       const dX = snap(rawDeltaX, 10)
       const dY = snap(rawDeltaY, 10)
-      for (const init of dragInitialPositions.value) {
-        const clamped = clampPosisiItem(
-          init.posisi_x + dX,
-          init.posisi_y + dY,
-          init.w,
-          init.h,
-          init.rotasi,
-          venueWidthCm.value,
-          venueHeightCm.value
-        )
-        updates.push({ id: init.id, posisi_x: clamped.posisi_x, posisi_y: clamped.posisi_y })
+      const groupItems = dragInitialPositions.value.map((init) => ({
+        id: init.id,
+        posisi_x: init.posisi_x,
+        posisi_y: init.posisi_y,
+        rotasi: init.rotasi,
+        Decoration: { panjang: init.w, lebar: init.h },
+        transform_3d: { scaleX: init.scaleX, scaleZ: init.scaleZ },
+      }))
+      const moveRes = computeGroupMove(groupItems, dX, dY, venueWidthCm.value, venueHeightCm.value)
+      if (moveRes.ok) {
+        for (const u of moveRes.updates) {
+          updates.push(u)
+        }
       }
     }
 
@@ -404,9 +470,8 @@ function onPointerMove(e) {
     deg = e.shiftKey ? Math.round(deg / 15) * 15 : Math.round(deg / 5) * 5
     deg = normalisasiRotasi(deg)
 
-    const itemW = Number(item.Decoration?.panjang || 100)
-    const itemH = Number(item.Decoration?.lebar || 100)
-    const clamped = clampPosisiItem(item.posisi_x, item.posisi_y, itemW, itemH, deg, venueWidthCm.value, venueHeightCm.value)
+    const fp = hitungFootprintItem(item)
+    const clamped = clampPosisiItem(item.posisi_x, item.posisi_y, fp.baseW, fp.baseH, deg, venueWidthCm.value, venueHeightCm.value, { scaleX: fp.scaleX, scaleZ: fp.scaleZ })
 
     emit('update-items', [{
       id: item.id,
@@ -414,6 +479,40 @@ function onPointerMove(e) {
       posisi_x: clamped.posisi_x,
       posisi_y: clamped.posisi_y,
     }])
+  }
+}
+
+function getItemRenderStyle(item) {
+  const fp = hitungFootprintItem(item)
+  return {
+    left: `${fp.visualLeft * pxPerCm.value}px`,
+    top: `${fp.visualTop * pxPerCm.value}px`,
+    width: `${fp.effectiveW * pxPerCm.value}px`,
+    height: `${fp.effectiveH * pxPerCm.value}px`,
+    transform: `rotate(${item.rotasi || 0}deg)`,
+    transformOrigin: 'center center',
+  }
+}
+
+function getItemImageStyle(item) {
+  const fp = hitungFootprintItem(item)
+  const transforms = []
+  if (fp.mirrorX) transforms.push('scaleX(-1)')
+  if (fp.mirrorZ) transforms.push('scaleY(-1)')
+  return transforms.length ? { transform: transforms.join(' ') } : {}
+}
+
+function isNonUniformScaled(item) {
+  const fp = hitungFootprintItem(item)
+  return Math.abs(fp.scaleX - fp.scaleZ) > 0.01
+}
+
+function getItemLabelStyle(item) {
+  const layout = computeItemLabelLayout(item, pxPerCm.value, 6)
+  return {
+    left: `${layout.leftPx}px`,
+    top: `${layout.topPx}px`,
+    transform: 'translateX(-50%)',
   }
 }
 
@@ -634,6 +733,44 @@ onUnmounted(() => {
             <span class="max-w-[85px] truncate">{{ note.judul }}</span>
           </button>
 
+          <!-- BULK ARRANGEMENT TEMPORARY CURSOR-FOLLOWING GHOST PREVIEW -->
+          <template v-if="bulkPreview?.placements?.length">
+            <!-- Arrangement Anchor Crosshair -->
+            <div
+              v-if="bulkPreview.summary?.anchorCenter"
+              class="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2"
+              :style="{
+                left: `${bulkPreview.summary.anchorCenter.x * pxPerCm}px`,
+                top: `${bulkPreview.summary.anchorCenter.y * pxPerCm}px`,
+              }"
+            >
+              <span class="flex h-4 w-4 items-center justify-center rounded-full border border-[#7E131D] bg-white/80 text-[8px] font-bold text-[#7E131D]">+</span>
+            </div>
+            <div
+              v-for="p in bulkPreview.placements"
+              :key="`bulk-prev-${p.index}`"
+              class="pointer-events-none absolute z-30 flex items-center justify-center rounded-[2px] border border-dashed"
+              :class="p.valid
+                ? 'border-emerald-600/80 bg-emerald-500/15 opacity-45'
+                : 'border-rose-600 bg-rose-500/30 opacity-65'"
+              :style="{
+                left: `${p.posisi_x * pxPerCm}px`,
+                top: `${p.posisi_y * pxPerCm}px`,
+                width: `${Math.max(4, Number(bulkPreview.decoration?.panjang || 50) * pxPerCm)}px`,
+                height: `${Math.max(4, Number(bulkPreview.decoration?.lebar || 50) * pxPerCm)}px`,
+                transform: `rotate(${p.rotasi || 0}deg)`,
+                transformOrigin: 'center center',
+              }"
+            >
+              <img
+                v-if="urlGambar(bulkPreview.decoration)"
+                :src="urlGambar(bulkPreview.decoration)"
+                :alt="bulkPreview.decoration?.nama_dekorasi"
+                class="h-full w-full object-contain"
+              />
+            </div>
+          </template>
+
           <!-- PLACED DECORATION ITEMS -->
           <div
             v-for="item in visibleItems"
@@ -643,14 +780,7 @@ onUnmounted(() => {
               isLocked(item.id) ? 'cursor-not-allowed' : 'cursor-move',
               isSelected(item.id) ? 'z-20' : 'z-10',
             ]"
-            :style="{
-              left: `${item.posisi_x * pxPerCm}px`,
-              top: `${item.posisi_y * pxPerCm}px`,
-              width: `${(item.Decoration?.panjang || 100) * pxPerCm}px`,
-              height: `${(item.Decoration?.lebar || 100) * pxPerCm}px`,
-              transform: `rotate(${item.rotasi || 0}deg)`,
-              transformOrigin: 'center center',
-            }"
+            :style="getItemRenderStyle(item)"
             @pointerdown="onItemPointerDown($event, item)"
             @lostpointercapture="onLostPointerCapture"
             @click.stop
@@ -664,7 +794,9 @@ onUnmounted(() => {
                 v-if="urlGambar(item.Decoration)"
                 :src="urlGambar(item.Decoration)"
                 :alt="item.Decoration?.nama_dekorasi"
-                class="pointer-events-none h-full w-full object-contain"
+                class="pointer-events-none h-full w-full"
+                :class="isNonUniformScaled(item) ? 'object-fill' : 'object-contain'"
+                :style="getItemImageStyle(item)"
                 @error="onGambarError(item.Decoration)"
               />
               <div
@@ -695,14 +827,6 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <!-- Nama Dekorasi (hanya muncul saat dekorasi dipilih) -->
-            <div
-              v-if="isSelected(item.id)"
-              class="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm z-30"
-            >
-              {{ item.Decoration?.nama_dekorasi }}
-            </div>
-
             <!-- Selection Overlay & Rotate Handle (Single Selection) -->
             <template v-if="isSelected(item.id) && selectedItemIds.length === 1 && !isLocked(item.id)">
               <div class="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900/90 px-2 py-0.5 text-[9px] font-mono text-white shadow z-30">
@@ -726,6 +850,17 @@ onUnmounted(() => {
               <div class="pointer-events-none absolute -left-1 -bottom-1 h-2 w-2 rounded-full border border-white bg-[#CF2C2F]"></div>
               <div class="pointer-events-none absolute -right-1 -bottom-1 h-2 w-2 rounded-full border border-white bg-[#CF2C2F]"></div>
             </template>
+          </div>
+
+          <!-- UPRIGHT OBJECT NAME LABELS (selalu tegak 0°, terpisah dari rotasi/skala/mirror objek) -->
+          <div
+            v-for="item in selectedVisibleItems"
+            :key="`label-${item.id}`"
+            data-testid="item-name-label"
+            class="pointer-events-none absolute z-30 whitespace-nowrap rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[10px] font-semibold text-white shadow-sm"
+            :style="getItemLabelStyle(item)"
+          >
+            {{ item.Decoration?.nama_dekorasi }}
           </div>
         </div>
       </div>

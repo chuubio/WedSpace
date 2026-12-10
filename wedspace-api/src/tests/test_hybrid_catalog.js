@@ -1,4 +1,9 @@
-require('dotenv').config();
+const {
+  requireAiValidationEnvironment,
+  assertAiValidationDbActive,
+  assertMigration013Present,
+} = require('../config/loadAiValidationEnvironment');
+requireAiValidationEnvironment();
 const http = require('node:http');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
@@ -69,7 +74,8 @@ async function request(url, options = {}) {
 }
 
 async function runAllTests() {
-  await sequelize.authenticate();
+  await assertAiValidationDbActive(sequelize);
+  await assertMigration013Present(sequelize);
 
   // Setup user accounts
   const hash = await bcrypt.hash('password123', 10);
@@ -126,8 +132,9 @@ async function runAllTests() {
 
   console.log(`Test server running on port ${TEST_PORT}\nStarting 22 Scenarios...\n`);
 
-  let idDekorasiWoA = null;
-  let idDekorasiWoB = null;
+    let idDekorasiWoA = null;
+    let idDekorasiWoB = null;
+    let idDekorasiAdmin = null;
 
   try {
     // Skenario 1: WO A menambahkan dekorasi -> Berhasil, owner WO A, visibility Private
@@ -253,21 +260,27 @@ async function runAllTests() {
     const ok14 = res14.status === 200 && itemTersimpanAda;
     recordTest(14, 'WO B membuka rancangan lama yang menggunakan dekorasi tadi', ok14, `Status: ${res14.status}, Referensi item lama tetap utuh: ${itemTersimpanAda}`);
 
-    // Skenario 15: Admin mencoba menambahkan dekorasi -> Ditolak
+    // Skenario 15: Admin menambahkan dekorasi ke Katalog Komunitas -> Berhasil (public, owner null)
     const res15 = await request('/dekorasi', {
       method: 'POST',
       headers: authAdmin,
       body: JSON.stringify({
-        nama_dekorasi: 'Dekorasi Admin Ilegal',
+        nama_dekorasi: `Dekorasi Platform Admin ${Date.now()}`,
         kategori: 'Pelaminan',
         harga: 1000000,
         panjang: 100,
         lebar: 100,
         tinggi: 100,
+        visibility: 'private', // Harus diabaikan untuk Admin
       }),
     });
-    const ok15 = res15.status === 403;
-    recordTest(15, 'Admin mencoba menambahkan dekorasi', ok15, `Status: ${res15.status} (Ditolak)`);
+    idDekorasiAdmin = res15.data?.data?.id;
+    const ok15 =
+      res15.status === 201 &&
+      res15.data?.data?.created_by_user_id === null &&
+      res15.data?.data?.visibility === 'public' &&
+      res15.data?.data?.kontributor === 'WedSpace';
+    recordTest(15, 'Admin menambahkan dekorasi ke Katalog Komunitas', ok15, `Status: ${res15.status}, Visibility: ${res15.data?.data?.visibility}, Owner: ${res15.data?.data?.created_by_user_id}`);
 
     // Skenario 16: Admin mencoba mengubah dekorasi -> Ditolak
     const res16 = await request(`/dekorasi/${idDekorasiWoA}`, {
@@ -347,6 +360,7 @@ async function runAllTests() {
 
     // Bersihkan dekorasi uji
     if (idSpoof) await Decoration.destroy({ where: { id: idSpoof } });
+    if (idDekorasiAdmin) await Decoration.destroy({ where: { id: idDekorasiAdmin } });
     if (idDekorasiWoB) await Decoration.destroy({ where: { id: idDekorasiWoB } });
     if (idDekorasiWoA) {
       await DesignItem.destroy({ where: { decoration_id: idDekorasiWoA } });

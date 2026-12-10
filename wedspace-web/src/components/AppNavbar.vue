@@ -1,8 +1,12 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useSubscriptionStore } from '../stores/subscription'
+import { useNotificationStore } from '../stores/notifications'
+import { useAiGenerationStore } from '../stores/aiGeneration'
 import LogoutModal from './LogoutModal.vue'
+import logoIvory from '../assets/brand/wedspace-logo-ivory.svg'
 
 defineProps({
   mode: { type: String, default: 'public' },
@@ -13,11 +17,57 @@ defineEmits(['toggle-sidebar'])
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const subStore = useSubscriptionStore()
+const notifStore = useNotificationStore()
+const aiGenStore = useAiGenerationStore()
 const menuTerbuka = ref(false)
 const modalLogout = ref(false)
 const notifTerbuka = ref(false)
 
-const API_BASE = 'http://localhost:3000'
+const daftarNotifikasi = computed(() => notifStore.items)
+const jumlahBelumDibaca = computed(() => notifStore.unreadCount)
+
+function toggleNotifikasi() {
+  notifTerbuka.value = !notifTerbuka.value
+  if (notifTerbuka.value) {
+    notifStore.markAllAsRead()
+  }
+}
+
+function formatWaktuNotif(iso) {
+  if (!iso) return ''
+  try {
+    return new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  } catch {
+    return ''
+  }
+}
+
+function jalankanAksiNotif(item) {
+  notifStore.markAsRead(item.id)
+  notifTerbuka.value = false
+  if (item.actionType === 'ai_preview' && item.jobId) {
+    aiGenStore.openPreview(item.jobId)
+  } else if (item.actionType === 'route' && item.routePath) {
+    router.push(item.routePath)
+  }
+}
+
+onMounted(() => {
+  if (auth.user?.id) {
+    notifStore.loadForCurrentUser()
+  }
+})
+
+watch(
+  () => auth.user?.id,
+  (uid) => {
+    if (uid) notifStore.loadForCurrentUser()
+    else notifStore.reset()
+  }
+)
+
+import { API_BASE } from '../config/api'
 
 const menuPublik = [
   { nama: 'Home', ke: '/' },
@@ -41,6 +91,9 @@ function tutupMenuPublik() {
 
 function konfirmasiLogout() {
   auth.logout()
+  subStore.kosongkan()
+  notifStore.reset()
+  aiGenStore.reset()
   modalLogout.value = false
   menuTerbuka.value = false
   router.push('/login')
@@ -77,10 +130,17 @@ watch(
         >
           <i :class="['fa-solid text-xs', sidebarTerbuka ? 'fa-xmark' : 'fa-bars']"></i>
         </button>
-        <RouterLink to="/dashboard" class="group flex items-baseline gap-2.5">
-          <span class="font-heading text-2xl font-black tracking-tight text-ivory">WedSpace</span>
-          <span class="hidden text-[0.625rem] font-medium uppercase tracking-[0.2em] text-ivory/55 sm:inline-block">
-            {{ auth.adalahAdmin ? 'Admin' : 'Workspace' }}
+        <RouterLink to="/dashboard" class="group flex items-center gap-2.5">
+          <img
+            :src="logoIvory"
+            alt="Logo WedSpace"
+            class="h-7 w-7 shrink-0 object-contain transition-transform duration-200 group-hover:scale-105 md:h-8 md:w-8"
+          />
+          <span class="flex items-baseline gap-2">
+            <span class="font-heading text-2xl font-black tracking-tight text-ivory">WedSpace</span>
+            <span class="hidden text-[0.625rem] font-medium uppercase tracking-[0.2em] text-ivory/55 sm:inline-block">
+              {{ auth.adalahAdmin ? 'Admin' : 'Workspace' }}
+            </span>
           </span>
         </RouterLink>
       </div>
@@ -92,30 +152,75 @@ watch(
             class="relative flex h-8 w-8 items-center justify-center rounded-[3px] bg-burgundy/70 text-ivory transition-colors hover:bg-burgundy-soft"
             aria-label="Notifikasi"
             :aria-expanded="notifTerbuka ? 'true' : 'false'"
-            @click="notifTerbuka = !notifTerbuka"
+            @click="toggleNotifikasi"
           >
             <i class="fa-regular fa-bell text-xs"></i>
-            <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 bg-ivory"></span>
+            <span
+              v-if="jumlahBelumDibaca > 0"
+              data-testid="navbar-notif-dot"
+              aria-hidden="true"
+              class="pointer-events-none absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-ivory ring-1 ring-burgundy-deep"
+            ></span>
           </button>
           <div
             v-if="notifTerbuka"
-            class="ws-paper-card absolute right-0 z-50 mt-2.5 w-76 overflow-hidden"
+            class="ws-paper-card absolute right-0 z-50 mt-2.5 w-80 max-w-[calc(100vw-2rem)] overflow-hidden"
           >
             <div class="flex items-center justify-between border-b border-burgundy/15 bg-champagne px-4 py-2.5">
-              <p class="ws-eyebrow !text-burgundy">Catatan &amp; Notifikasi</p>
-              <span class="rounded-[2px] bg-crimson px-2 py-0.5 text-[0.625rem] font-medium uppercase tracking-wider text-ivory">Baru</span>
+              <p class="ws-eyebrow !text-burgundy">Notifikasi</p>
+              <button
+                v-if="daftarNotifikasi.length > 0"
+                type="button"
+                class="rounded-[2px] bg-crimson px-2 py-0.5 text-[0.625rem] font-medium uppercase tracking-wider text-ivory transition-colors hover:bg-burgundy"
+                @click="notifStore.clearAll()"
+              >
+                Bersihkan
+              </button>
             </div>
-            <div class="px-4 py-3.5">
-              <p class="font-heading text-base font-bold text-burgundy">Selamat datang di WedSpace</p>
-              <p v-if="auth.adalahAdmin" class="mt-1 text-xs leading-relaxed text-muted">
-                Kelola data dekorasi melalui menu Data Dekorasi.
-              </p>
-              <p v-else class="mt-1 text-xs leading-relaxed text-muted">
-                Buat proyek baru atau jelajahi katalog dekorasi untuk memulai.
-              </p>
+            <div v-if="daftarNotifikasi.length > 0" class="max-h-80 divide-y divide-burgundy/10 overflow-y-auto">
+              <div
+                v-for="item in daftarNotifikasi"
+                :key="item.id"
+                class="flex items-start gap-2.5 px-4 py-3 transition-colors hover:bg-champagne/40"
+              >
+                <span
+                  class="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[11px]"
+                  :class="item.category === 'payment'
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : item.type === 'error'
+                      ? 'bg-rose-100 text-crimson'
+                      : 'bg-champagne text-crimson'"
+                >
+                  <i
+                    class="fa-solid"
+                    :class="item.category === 'payment'
+                      ? 'fa-circle-check'
+                      : item.category === 'ai_decoration'
+                        ? 'fa-wand-magic-sparkles'
+                        : 'fa-bell'"
+                  ></i>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <p class="truncate text-xs font-bold text-burgundy">{{ item.title }}</p>
+                    <span class="flex-shrink-0 text-[10px] text-muted">{{ formatWaktuNotif(item.createdAt) }}</span>
+                  </div>
+                  <p class="mt-0.5 text-[11.5px] leading-snug text-muted">
+                    {{ item.message }}
+                  </p>
+                  <button
+                    v-if="item.actionLabel && (item.actionType === 'route' || (item.actionType === 'ai_preview' && aiGenStore.reviewReadyJobs.some((j) => j.job_id === item.jobId)))"
+                    type="button"
+                    class="mt-1.5 rounded-[2px] bg-crimson px-2.5 py-1 text-[10.5px] font-semibold text-ivory transition-colors hover:bg-burgundy"
+                    @click="jalankanAksiNotif(item)"
+                  >
+                    {{ item.actionLabel }}
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="border-t border-burgundy/12 bg-champagne/50 px-4 py-2.5">
-              <p class="text-xs italic text-muted">Belum ada notifikasi baru lainnya.</p>
+            <div v-else class="px-4 py-5 text-center">
+              <p class="text-xs italic text-muted">Belum ada notifikasi.</p>
             </div>
           </div>
         </div>
@@ -143,7 +248,12 @@ watch(
     <nav v-else class="mx-auto max-w-6xl px-6 py-3 md:px-10" aria-label="Navigasi utama">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <!-- Brand Identity WedSpace -->
-        <RouterLink to="/" class="group inline-flex items-baseline gap-2" @click="tutupMenuPublik">
+        <RouterLink to="/" class="group inline-flex items-center gap-2.5" @click="tutupMenuPublik">
+          <img
+            :src="logoIvory"
+            alt="Logo WedSpace"
+            class="h-7 w-7 shrink-0 object-contain transition-transform duration-200 group-hover:scale-105 md:h-8 md:w-8"
+          />
           <span class="font-heading text-xl font-black tracking-tight text-ivory md:text-2xl">
             WedSpace
           </span>

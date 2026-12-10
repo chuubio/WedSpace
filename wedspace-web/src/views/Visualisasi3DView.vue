@@ -4,7 +4,7 @@ import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { createCompatibleGLTFLoader } from '../utils/workspace3d/GltfCompatibility'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -13,8 +13,12 @@ import TopToolbar3D from '../components/workspace3d/TopToolbar3D.vue'
 import LeftPanel3D from '../components/workspace3d/LeftPanel3D.vue'
 import RightPanel3D from '../components/workspace3d/RightPanel3D.vue'
 import NotesPanel from '../components/editor/NotesPanel.vue'
-import AiWorkspacePanel from '../components/editor/AiWorkspacePanel.vue'
+import SavedRecommendationPanel from '../components/editor/SavedRecommendationPanel.vue'
+import BulkArrangementPanel from '../components/editor/BulkArrangementPanel.vue'
 import UnsavedLeaveModal from '../components/UnsavedLeaveModal.vue'
+import { computeGroupPivot, computeGroupMove, computeGroupRotation, computeGroupDuplicate } from '../utils/groupTransform'
+import { computeGhostInstanceTransforms } from '../utils/bulkArrangement'
+import { isEditableTarget } from '../utils/marqueeSelection'
 import { generateProceduralAsset, createNotePin3D } from '../utils/proceduralAssets'
 import {
   buildWallGroup,
@@ -33,12 +37,24 @@ import {
   disposeObject3D,
   disposeGltfCache,
 } from '../utils/workspace3d/ResourceManager'
+import {
+  isSupportedModelFormat,
+  resolveItemModelSource,
+  classifyModelLoadError,
+  createModelLoadTracker,
+} from '../utils/workspace3d/ModelLoadFeedback'
+import { normalizeLoadedModel } from '../utils/workspace3d/ModelNormalize'
+import {
+  clampPosisiItem,
+  normalisasiRotasi,
+  reclampItemsUntukVenue,
+  hitungFootprintItem,
+} from '../utils/layoutBounds'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
-const API_BASE = 'http://localhost:3000'
+import { API_URL as API, API_BASE } from '../config/api'
 
 // Data State
 const memuat = ref(true)
@@ -48,6 +64,11 @@ const isDirty = ref(false)
 const error = ref('')
 const errorSimpan = ref('')
 const pesanSukses = ref('')
+const modelLoadWarnings = ref([])
+const modelWarningBanner = ref('')
+const modelWarningDismissed = ref(false)
+const modelStatusMap = ref({})
+let lastModelWarningSignature = ''
 
 const dataRancangan = ref(null)
 const items = ref([])
@@ -74,12 +95,17 @@ const canvasContainer = ref(null)
 const activeTool = ref('select') // 'select'|'hand'|'translate'|'rotate'|'scale'|'wall'|'door'|'window'
 const activeViewPreset = ref('perspective')
 const showGrid = ref(true)
-const selectedRef = ref(null) // { kind: 'item'|'element', id }
+const selectedRef = ref(null) // { kind: 'item'|'element', id } (objek fokus utama)
+const selectedRefs = ref([]) // Array<{ kind: 'item'|'element', id }> untuk multi-seleksi Shift+Klik
 const selectedNote = ref(null)
 const isDesktopInit = typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
 const leftPanelOpen = ref(isDesktopInit)
 const rightPanelOpen = ref(isDesktopInit)
-const activeRightDrawer = ref(null) // null | 'notes' | 'ai'
+const activeRightDrawer = ref(null) // null | 'notes' | 'recommendations' | 'bulk'
+const bulkPlacementActive = ref(false)
+const bulkCursorPos = ref(null)
+const bulkCursorOnFloor = ref(false)
+const bulkPanelRef = ref(null)
 
 function toggleLeftPanel() {
   leftPanelOpen.value = !leftPanelOpen.value
@@ -143,17 +169,32 @@ let floorMesh = null
 let borderLine = null
 let gridHelper = null
 let dynamicGroup = null
+let bulkPreviewGroup = null
+let bulkPreviewMeshSig = ''
+let bulkPreviewBuildingSig = ''
+let bulkPreviewLayoutSig = ''
+let bulkPreviewInstancedMeshes = []
+let bulkPreviewGhostMats = []
+let bulkPreviewLastValid = null
+let bulkPreviewVersion = 0
+let latestBulkPreviewData = null
+let bulkMoveRafId = null
+let pendingBulkPointerCoords = null
 let wallPreviewLine = null
-let highlightHelper = null
+let highlightHelpers = []
+let groupGizmoProxy = null
+let groupGizmoStartState = null
 let raycaster = null
 let resizeObserver = null
 let lastCanvasWidth = 0
 let lastCanvasHeight = 0
 let rebuildVersion = 0
 let pointerDownPos = { x: 0, y: 0 }
+let gizmoWasDragging = false
 const interactiveMeshes = []
 const objectGroupMap = new Map() // "item:<id>" or "element:<id>" -> THREE.Object3D
 const gltfCache = new Map()
+const gltfInflightCache = new Map()
 const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
 
 function snapshotState() {
@@ -178,6 +219,7 @@ async function undo() {
   elements.value = prev.elements
   sceneSettings.value = prev.sceneSettings
   selectedRef.value = null
+  selectedRefs.value = []
   isDirty.value = true
   applySceneSettings()
   await rebuildDynamicObjects()
@@ -191,6 +233,7 @@ async function redo() {
   elements.value = next.elements
   sceneSettings.value = next.sceneSettings
   selectedRef.value = null
+  selectedRefs.value = []
   isDirty.value = true
   applySceneSettings()
   await rebuildDynamicObjects()
@@ -278,8 +321,10 @@ function initThreeScene() {
 
   // Environment IBL (RoomEnvironment) agar pantulan PBR pada lantai marmer, kayu, kaca & emas realistis
   const pmrem = new THREE.PMREMGenerator(renderer)
-  envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04)
+  const roomEnv = new RoomEnvironment()
+  envRenderTarget = pmrem.fromScene(roomEnv, 0.04)
   scene.environment = envRenderTarget.texture
+  roomEnv.dispose()
   pmrem.dispose()
 
   // Fill light lembut dari sisi berlawanan agar bayangan lebih natural
@@ -304,15 +349,21 @@ function initThreeScene() {
     MIDDLE: THREE.MOUSE.DOLLY,
     RIGHT: THREE.MOUSE.ROTATE,
   }
+  controls.enabled = true
+  controls.enablePan = true
+  controls.enableRotate = true
+  controls.enableZoom = true
 
   // TransformControls Gizmo (Move / Rotate / Scale)
   transformControls = new TransformControls(camera, renderer.domElement)
   transformControls.addEventListener('dragging-changed', (event) => {
     if (controls) controls.enabled = !event.value
     if (event.value) {
+      gizmoWasDragging = true
       pushHistory()
     } else {
       syncGizmoBackToState()
+      setTimeout(() => { gizmoWasDragging = false }, 0)
     }
   })
   scene.add(transformControls.getHelper ? transformControls.getHelper() : transformControls)
@@ -347,7 +398,9 @@ function initThreeScene() {
   scene.add(floorMesh)
 
   // Perimeter subtle line (Merah WedSpace)
-  const borderEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(venueW.value, 0.02, venueD.value))
+  const borderBoxGeo = new THREE.BoxGeometry(venueW.value, 0.02, venueD.value)
+  const borderEdges = new THREE.EdgesGeometry(borderBoxGeo)
+  borderBoxGeo.dispose()
   borderLine = new THREE.LineSegments(borderEdges, new THREE.LineBasicMaterial({ color: 0xcf2c2f }))
   borderLine.position.y = 0.01
   scene.add(borderLine)
@@ -365,6 +418,8 @@ function initThreeScene() {
   renderer.domElement.addEventListener('pointerdown', onViewportPointerDown)
   renderer.domElement.addEventListener('pointermove', onViewportPointerMove)
   renderer.domElement.addEventListener('pointerup', onViewportPointerUp)
+  renderer.domElement.addEventListener('pointerleave', onViewportPointerLeave)
+  renderer.domElement.addEventListener('wheel', onViewportWheel, { passive: false, capture: true })
   renderer.domElement.addEventListener('dblclick', onViewportDblClick)
 
   if (typeof ResizeObserver !== 'undefined') {
@@ -372,6 +427,40 @@ function initThreeScene() {
     resizeObserver.observe(container)
   }
   window.addEventListener('resize', onWindowResize)
+
+  if (import.meta.env.DEV || import.meta.env.VITE_E2E_DIAGNOSTICS === 'true') {
+    window.__WEDSPACE_3D_DIAG__ = Object.freeze({
+      getState: () => {
+        const gl = renderer?.getContext?.() || null
+        const mem = renderer?.info?.memory || null
+        return {
+          hasRenderer: Boolean(renderer),
+          hasScene: Boolean(scene),
+          hasCamera: Boolean(camera),
+          isWebGLActive: Boolean(gl && !gl.isContextLost()),
+          contextLost: Boolean(gl && gl.isContextLost()),
+          memory: mem ? { geometries: mem.geometries, textures: mem.textures } : null,
+          renderCalls: renderer?.info?.render?.calls ?? 0,
+          counts: {
+            items: items.value.length,
+            elements: elements.value.length,
+            walls: elements.value.filter((e) => e.element_type === 'wall').length,
+            doors: elements.value.filter((e) => e.element_type === 'door').length,
+            windows: elements.value.filter((e) => e.element_type === 'window').length,
+            interactiveMeshes: interactiveMeshes.length,
+          },
+          cameraPosition: camera
+            ? { x: Number(camera.position.x.toFixed(3)), y: Number(camera.position.y.toFixed(3)), z: Number(camera.position.z.toFixed(3)) }
+            : null,
+          selectedRef: selectedRef.value ? { ...selectedRef.value } : null,
+          hasHighlight: highlightHelpers.length > 0,
+          modelStatusMap: { ...modelStatusMap.value },
+          modelLoadWarnings: [...modelLoadWarnings.value],
+          rebuildVersion,
+        }
+      },
+    })
+  }
 
   animate()
 }
@@ -484,15 +573,17 @@ async function rebuildDynamicObjects() {
         nextObjectGroupMap.set(`element:${opId}`, opGroup)
       }
     }
-    wallGroup.traverse((c) => {
-      if (c.isMesh) {
-        const isOpening = c.userData?.elementType === 'door' || c.userData?.elementType === 'window'
-        const opGroup = isOpening ? nextObjectGroupMap.get(`element:${c.userData.elementId}`) : null
-        c.userData.rootGroup = opGroup || wallGroup
-        c.userData.kind = 'element'
-        nextInteractiveMeshes.push(c)
-      }
-    })
+    if (w.is_visible !== false) {
+      wallGroup.traverse((c) => {
+        if (c.isMesh) {
+          const isOpening = c.userData?.elementType === 'door' || c.userData?.elementType === 'window'
+          const opGroup = isOpening ? nextObjectGroupMap.get(`element:${c.userData.elementId}`) : null
+          c.userData.rootGroup = opGroup || wallGroup
+          c.userData.kind = 'element'
+          nextInteractiveMeshes.push(c)
+        }
+      })
+    }
   }
 
   // 2. Build Ceiling & Basic Shapes
@@ -500,14 +591,16 @@ async function rebuildDynamicObjects() {
     const g = el.element_type === 'ceiling' ? buildCeilingGroup(el) : buildPrimitiveGroup(el)
     nextGroup.add(g)
     nextObjectGroupMap.set(`element:${el.id}`, g)
-    g.traverse((c) => {
-      if (c.isMesh) {
-        c.userData.rootGroup = g
-        c.userData.kind = 'element'
-        c.userData.elementId = el.id
-        nextInteractiveMeshes.push(c)
-      }
-    })
+    if (el.is_visible !== false) {
+      g.traverse((c) => {
+        if (c.isMesh) {
+          c.userData.rootGroup = g
+          c.userData.kind = 'element'
+          c.userData.elementId = el.id
+          nextInteractiveMeshes.push(c)
+        }
+      })
+    }
   }
 
   // 3. Build Note Pins 3D
@@ -525,7 +618,8 @@ async function rebuildDynamicObjects() {
   }
 
   // 4. Build Decorations (shared DesignItems with 2D!)
-  const gltfLoader = new GLTFLoader()
+  const gltfLoader = createCompatibleGLTFLoader()
+  const loadTracker = createModelLoadTracker()
   for (const item of items.value) {
     const t3 = item.transform_3d || {}
     if (t3.isVisible === false) continue
@@ -540,18 +634,31 @@ async function rebuildDynamicObjects() {
     const posY = Number(t3.elevationY || 0)
     const rotY = -(Number(item.rotasi || 0) * Math.PI) / 180
 
+    const sourceInfo = resolveItemModelSource(dek, API_BASE, auth.token)
     let assetGroup = null
-    if (dek.model_3d_source === 'library' && (dek.Model3DLibrary?.file_path || dek.model_3d)) {
-      const u = dek.Model3DLibrary?.file_path || dek.model_3d
+    let itemModelStatus = 'procedural'
+
+    if (sourceInfo.kind === 'library' || sourceInfo.kind === 'upload') {
+      loadTracker.markLoading(item.id, sourceInfo)
       try {
-        assetGroup = await load3DModel(gltfLoader, u.startsWith('http') ? u : `${API_BASE}${u}`, dimW, dimH, dimD)
-      } catch {}
-    } else if (dek.model_3d_source === 'upload' && dek.model_3d) {
-      let u = dek.model_3d.startsWith('http') ? dek.model_3d : `${API_BASE}${dek.model_3d}`
-      if (auth.token && !u.includes('token=')) u += `${u.includes('?') ? '&' : '?'}token=${encodeURIComponent(auth.token)}`
-      try {
-        assetGroup = await load3DModel(gltfLoader, u, dimW, dimH, dimD)
-      } catch {}
+        assetGroup = await load3DModel(gltfLoader, sourceInfo.url, dimW, dimH, dimD)
+        loadTracker.markLoaded(item.id, sourceInfo)
+        itemModelStatus = 'loaded'
+      } catch (err) {
+        const classified = classifyModelLoadError(err, {
+          source: sourceInfo.kind,
+          url: sourceInfo.url,
+          assetName: sourceInfo.assetName,
+        })
+        console.warn(
+          `[WedSpace 3D] Gagal memuat model ${sourceInfo.kind} "${classified.assetName}" (${classified.cleanUrl}):`,
+          classified.technicalDetail
+        )
+        loadTracker.markFailed(item.id, sourceInfo, classified)
+        itemModelStatus = 'fallback_error'
+      }
+    } else {
+      loadTracker.markProcedural(item.id, sourceInfo)
     }
 
     // Jika rebuild yang lebih baru sudah dimulai atau scene sudah dibersihkan saat await berlangsung,
@@ -572,7 +679,7 @@ async function rebuildDynamicObjects() {
     assetGroup.position.set(posX, posY, posZ)
     assetGroup.rotation.set((Number(t3.rotX || 0) * Math.PI) / 180, rotY, (Number(t3.rotZ || 0) * Math.PI) / 180)
     assetGroup.scale.set(sx, sy, sz)
-    assetGroup.userData = { kind: 'item', itemId: item.id }
+    assetGroup.userData = { kind: 'item', itemId: item.id, modelStatus: itemModelStatus }
 
     nextGroup.add(assetGroup)
     nextObjectGroupMap.set(`item:${item.id}`, assetGroup)
@@ -589,16 +696,25 @@ async function rebuildDynamicObjects() {
     return
   }
 
+  // Perbarui status & notifikasi kegagalan pemuatan model 3D (terdeduplikasi)
+  const loadSummary = loadTracker.finalize()
+  modelStatusMap.value = loadSummary.statuses
+  modelLoadWarnings.value = loadSummary.failedAssets
+  modelWarningBanner.value = loadSummary.bannerMessage
+  if (!loadSummary.hasFailures) {
+    lastModelWarningSignature = ''
+    modelWarningDismissed.value = false
+  } else if (loadSummary.signature !== lastModelWarningSignature) {
+    lastModelWarningSignature = loadSummary.signature
+    modelWarningDismissed.value = false
+  }
+
   // Pasang group baru terlebih dahulu agar PBR texture bersama tetap ter-retain sebelum group lama di-dispose
   const previousGroup = dynamicGroup
   scene.add(nextGroup)
   dynamicGroup = nextGroup
 
-  if (highlightHelper) {
-    scene.remove(highlightHelper)
-    highlightHelper.dispose?.()
-    highlightHelper = null
-  }
+  clearSelectionHighlights()
 
   interactiveMeshes.length = 0
   interactiveMeshes.push(...nextInteractiveMeshes)
@@ -615,59 +731,51 @@ async function rebuildDynamicObjects() {
   evictUnusedPbrTextures()
 
   // Re-attach highlight & gizmo if selection exists
-  if (selectedRef.value) {
+  if (selectedRefs.value.length > 0) {
+    applySelectionVisual(selectedRefs.value)
+  } else if (selectedRef.value) {
     applySelectionVisual(selectedRef.value)
   }
 }
 
-function normalizeLoadedModel(root, targetW, targetH, targetD) {
-  root.traverse((n) => {
-    if (n.isMesh) {
-      n.castShadow = true
-      n.receiveShadow = true
-      if (!n.material) {
-        n.material = new THREE.MeshStandardMaterial({ color: 0xe9dfd5, roughness: 0.65 })
-      }
-    }
-  })
-  const box = new THREE.Box3().setFromObject(root)
-  const size = new THREE.Vector3()
-  const center = new THREE.Vector3()
-  box.getSize(size)
-  box.getCenter(center)
-  const wrapper = new THREE.Group()
-  root.position.set(-center.x, -box.min.y, -center.z)
-  wrapper.add(root)
-  wrapper.scale.set(
-    size.x > 0.0001 ? targetW / size.x : 1,
-    size.y > 0.0001 ? targetH / size.y : 1,
-    size.z > 0.0001 ? targetD / size.z : 1
-  )
-  return wrapper
-}
-
 function load3DModel(gltfLoader, url, targetW, targetH, targetD) {
   return new Promise((resolve, reject) => {
+    if (!isSupportedModelFormat(url)) {
+      const err = new Error('Format file model 3D tidak didukung')
+      err.code = 'UNSUPPORTED_FORMAT'
+      return reject(err)
+    }
+
     const cacheKey = `${url}|${targetW}|${targetH}|${targetD}`
     if (gltfCache.has(cacheKey)) return resolve(gltfCache.get(cacheKey).clone(true))
+    if (gltfInflightCache.has(cacheKey)) {
+      return gltfInflightCache.get(cacheKey).then((cached) => resolve(cached.clone(true)), reject)
+    }
 
     const cleanUrl = url.split('?')[0].toLowerCase()
-    const onSuccess = (root) => {
-      if (!root) return reject(new Error('Model 3D kosong'))
-      const wrapper = markAsCachedModel(normalizeLoadedModel(root, targetW, targetH, targetD))
-      gltfCache.set(cacheKey, wrapper)
-      resolve(wrapper.clone(true))
-    }
+    const loadPromise = new Promise((resInner, rejInner) => {
+      const onSuccess = (root) => {
+        if (!root) return rejInner(new Error('Model 3D kosong'))
+        const wrapper = markAsCachedModel(normalizeLoadedModel(root, targetW, targetH, targetD))
+        gltfCache.set(cacheKey, wrapper)
+        resInner(wrapper)
+      }
 
-    if (cleanUrl.endsWith('.obj')) {
-      const objLoader = new OBJLoader()
-      objLoader.load(url, (obj) => onSuccess(obj), undefined, reject)
-    } else if (cleanUrl.endsWith('.dae')) {
-      const daeLoader = new ColladaLoader()
-      daeLoader.load(url, (collada) => onSuccess(collada.scene), undefined, reject)
-    } else {
-      gltfLoader.load(url, (gltf) => onSuccess(gltf.scene || gltf.scenes[0]), undefined, reject)
-    }
+      if (cleanUrl.endsWith('.obj')) {
+        const objLoader = new OBJLoader()
+        objLoader.load(url, (obj) => onSuccess(obj), undefined, rejInner)
+      } else if (cleanUrl.endsWith('.dae')) {
+        const daeLoader = new ColladaLoader()
+        daeLoader.load(url, (collada) => onSuccess(collada.scene), undefined, rejInner)
+      } else {
+        gltfLoader.load(url, (gltf) => onSuccess(gltf.scene || gltf.scenes[0]), undefined, rejInner)
+      }
+    }).finally(() => {
+      gltfInflightCache.delete(cacheKey)
+    })
+
+    gltfInflightCache.set(cacheKey, loadPromise)
+    loadPromise.then((wrapper) => resolve(wrapper.clone(true)), reject)
   })
 }
 
@@ -675,26 +783,118 @@ function detachGizmo() {
   if (transformControls) transformControls.detach()
 }
 
-function applySelectionVisual(sel) {
-  if (!scene) return
-  if (highlightHelper) {
-    scene.remove(highlightHelper)
-    highlightHelper.dispose?.()
-    highlightHelper = null
+function clearSelectionHighlights() {
+  if (!scene) {
+    highlightHelpers = []
+    return
   }
+  for (const helper of highlightHelpers) {
+    scene.remove(helper)
+    helper.dispose?.()
+  }
+  highlightHelpers = []
+}
+
+function setSelection(refs = []) {
+  const unique = []
+  const seen = new Set()
+  for (const r of refs || []) {
+    if (!r || !r.kind || r.id === undefined || r.id === null) continue
+    const key = `${r.kind}:${r.id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push({ kind: r.kind, id: r.id })
+  }
+  selectedRefs.value = unique
+  selectedRef.value = unique.length > 0 ? unique[unique.length - 1] : null
+  applySelectionVisual(unique)
+}
+
+function toggleSelectionRef(refObj) {
+  if (!refObj || !refObj.kind || refObj.id === undefined || refObj.id === null) return
+  const key = `${refObj.kind}:${refObj.id}`
+  const exists = selectedRefs.value.some((r) => `${r.kind}:${r.id}` === key)
+  if (exists) {
+    setSelection(selectedRefs.value.filter((r) => `${r.kind}:${r.id}` !== key))
+  } else {
+    setSelection([...selectedRefs.value, { kind: refObj.kind, id: refObj.id }])
+  }
+}
+
+function clearSelection() {
+  selectedRefs.value = []
+  selectedRef.value = null
+  applySelectionVisual([])
+}
+
+function onSelectFromPanel(payload) {
+  if (!payload) {
+    clearSelection()
+    return
+  }
+  if (payload.multi) {
+    toggleSelectionRef({ kind: payload.kind, id: payload.id })
+  } else {
+    setSelection([{ kind: payload.kind, id: payload.id }])
+  }
+}
+
+function applySelectionVisual(selOrList) {
+  if (!scene) return
+  clearSelectionHighlights()
   detachGizmo()
-  if (!sel) return
 
-  const obj = objectGroupMap.get(`${sel.kind}:${sel.id}`)
-  if (!obj) return
+  const list = Array.isArray(selOrList)
+    ? selOrList
+    : selOrList
+      ? [selOrList]
+      : []
+  if (list.length === 0) return
 
-  obj.updateWorldMatrix(true, true)
-  highlightHelper = new THREE.BoxHelper(obj, 0xcf2c2f)
-  scene.add(highlightHelper)
+  for (const sel of list) {
+    const obj = objectGroupMap.get(`${sel.kind}:${sel.id}`)
+    if (!obj) continue
+    obj.updateWorldMatrix(true, true)
+    const helper = new THREE.BoxHelper(obj, 0xcf2c2f)
+    scene.add(helper)
+    highlightHelpers.push(helper)
+  }
 
-  // Attach TransformControls gizmo untuk item dekorasi & primitive yang tidak terkunci
+  // Attach TransformControls gizmo: tunggal atau proxy pivot grup (mode translate)
   const isTransformMode = ['translate', 'rotate', 'scale'].includes(activeTool.value)
   if (!isTransformMode) return
+
+  if (list.length > 1 && activeTool.value === 'translate') {
+    const selectedItems = getSelectedUnlockedItems3D()
+    if (selectedItems.length > 1) {
+      const pivot = computeGroupPivot(selectedItems)
+      if (pivot) {
+        if (!groupGizmoProxy) {
+          groupGizmoProxy = new THREE.Object3D()
+          groupGizmoProxy.name = 'group_gizmo_proxy'
+        }
+        if (!groupGizmoProxy.parent) scene.add(groupGizmoProxy)
+        const pxM = -venueW.value / 2 + pivot.x / 100
+        const pzM = -venueD.value / 2 + pivot.y / 100
+        groupGizmoProxy.position.set(pxM, 0, pzM)
+        groupGizmoProxy.rotation.set(0, 0, 0)
+        groupGizmoProxy.scale.set(1, 1, 1)
+        groupGizmoStartState = {
+          startX: pxM,
+          startZ: pzM,
+          items: selectedItems.map((it) => JSON.parse(JSON.stringify(it))),
+        }
+        transformControls.setMode('translate')
+        transformControls.attach(groupGizmoProxy)
+      }
+    }
+    return
+  }
+
+  if (list.length !== 1) return
+  const sel = list[0]
+  const obj = objectGroupMap.get(`${sel.kind}:${sel.id}`)
+  if (!obj) return
 
   if (sel.kind === 'item') {
     const it = items.value.find((i) => String(i.id) === String(sel.id))
@@ -711,7 +911,74 @@ function applySelectionVisual(sel) {
   }
 }
 
+function clampPrimitivePosition(el, rawPos, rawRot, rawScale) {
+  const g = el.geometry_data || {}
+  const shape = g.shape || 'box'
+  const w = Math.max(0.1, Number(g.width || 1))
+  const h = Math.max(0.05, Number(g.height || 1))
+  const d = Math.max(0.1, Number(g.depth || 1))
+  const sX = Math.max(0.1, Math.min(10, Math.abs(Number(rawScale?.x ?? 1)) || 1))
+  const sY = Math.max(0.1, Math.min(10, Math.abs(Number(rawScale?.y ?? 1)) || 1))
+  const sZ = Math.max(0.1, Math.min(10, Math.abs(Number(rawScale?.z ?? 1)) || 1))
+  const baseW = (shape === 'sphere' ? Math.max(w, h, d) : w) * sX
+  const baseD = (shape === 'sphere' ? Math.max(w, h, d) : d) * sZ
+  const theta = (normalisasiRotasi(rawRot?.y ?? 0) * Math.PI) / 180
+  const rotW = baseW * Math.abs(Math.cos(theta)) + baseD * Math.abs(Math.sin(theta))
+  const rotD = baseW * Math.abs(Math.sin(theta)) + baseD * Math.abs(Math.cos(theta))
+  const maxX = Math.max(0, venueW.value / 2 - rotW / 2)
+  const maxZ = Math.max(0, venueD.value / 2 - rotD / 2)
+  return {
+    position_data: {
+      x: Number(Math.max(-maxX, Math.min(maxX, Number(rawPos?.x || 0))).toFixed(2)),
+      y: Number(Math.max(-2, Math.min(50, Number(rawPos?.y || 0))).toFixed(2)),
+      z: Number(Math.max(-maxZ, Math.min(maxZ, Number(rawPos?.z || 0))).toFixed(2)),
+    },
+    scale_data: {
+      x: Number(sX.toFixed(2)),
+      y: Number(sY.toFixed(2)),
+      z: Number(sZ.toFixed(2)),
+    },
+  }
+}
+
+function getSelectedUnlockedItems3D() {
+  const itemIds = new Set(
+    selectedRefs.value.filter((r) => r.kind === 'item').map((r) => String(r.id))
+  )
+  return items.value.filter((it) => itemIds.has(String(it.id)) && !it.transform_3d?.isLocked)
+}
+
 function syncGizmoBackToState() {
+  // Multi-selection group translate via proxy
+  if (selectedRefs.value.length > 1 && groupGizmoProxy && groupGizmoStartState && transformControls?.object === groupGizmoProxy) {
+    const dxCm = Math.round((groupGizmoProxy.position.x - groupGizmoStartState.startX) * 100)
+    const dyCm = Math.round((groupGizmoProxy.position.z - groupGizmoStartState.startZ) * 100)
+    const moveRes = computeGroupMove(groupGizmoStartState.items, dxCm, dyCm, venueW.value * 100, venueD.value * 100)
+    if (moveRes.ok) {
+      const updateMap = new Map(moveRes.updates.map((u) => [String(u.id), u]))
+      items.value = items.value.map((it) => {
+        const u = updateMap.get(String(it.id))
+        if (!u) return it
+        const obj = objectGroupMap.get(`item:${it.id}`)
+        if (obj) {
+          const dimW = Math.max(10, Number(it.Decoration?.panjang || 100)) / 100
+          const dimD = Math.max(10, Number(it.Decoration?.lebar || 100)) / 100
+          obj.position.x = -venueW.value / 2 + u.posisi_x / 100 + dimW / 2
+          obj.position.z = -venueD.value / 2 + u.posisi_y / 100 + dimD / 2
+        }
+        return { ...it, posisi_x: u.posisi_x, posisi_y: u.posisi_y }
+      })
+      groupGizmoProxy.position.set(
+        groupGizmoStartState.startX + moveRes.dx / 100,
+        0,
+        groupGizmoStartState.startZ + moveRes.dy / 100
+      )
+      for (const h of highlightHelpers) h.update()
+      isDirty.value = true
+    }
+    return
+  }
+
   if (!selectedRef.value) return
   const obj = objectGroupMap.get(`${selectedRef.value.kind}:${selectedRef.value.id}`)
   if (!obj) return
@@ -720,44 +987,87 @@ function syncGizmoBackToState() {
     const idx = items.value.findIndex((i) => String(i.id) === String(selectedRef.value.id))
     if (idx === -1) return
     const item = items.value[idx]
-    const dimW = Math.max(0.1, Number(item.Decoration?.panjang || 100) / 100)
-    const dimD = Math.max(0.1, Number(item.Decoration?.lebar || 100) / 100)
-    const newPosX = Math.round((obj.position.x + venueW.value / 2 - dimW / 2) * 100)
-    const newPosY = Math.round((obj.position.z + venueD.value / 2 - dimD / 2) * 100)
-    const newRot = (((-Math.round((obj.rotation.y * 180) / Math.PI)) % 360) + 360) % 360
+    const prevT3 = item.transform_3d || {}
+    const dimWCm = Math.max(10, Number(item.Decoration?.panjang || 100))
+    const dimDCm = Math.max(10, Number(item.Decoration?.lebar || 100))
+    const dimW = dimWCm / 100
+    const dimD = dimDCm / 100
+
+    const rawPosX = Math.round((obj.position.x + venueW.value / 2 - dimW / 2) * 100)
+    const rawPosY = Math.round((obj.position.z + venueD.value / 2 - dimD / 2) * 100)
+    const newRot = normalisasiRotasi(-Math.round((obj.rotation.y * 180) / Math.PI))
+    const newRotX = normalisasiRotasi(Math.round((obj.rotation.x * 180) / Math.PI))
+    const newRotZ = normalisasiRotasi(Math.round((obj.rotation.z * 180) / Math.PI))
+    const newElevY = Number(Math.max(-2, Math.min(50, obj.position.y)).toFixed(2))
+    const newScaleX = Number(Math.max(0.1, Math.min(10, Math.abs(obj.scale.x) || 1)).toFixed(2))
+    const newScaleY = Number(Math.max(0.1, Math.min(10, Math.abs(obj.scale.y) || 1)).toFixed(2))
+    const newScaleZ = Number(Math.max(0.1, Math.min(10, Math.abs(obj.scale.z) || 1)).toFixed(2))
+
+    const clamped = clampPosisiItem(
+      rawPosX,
+      rawPosY,
+      dimWCm,
+      dimDCm,
+      newRot,
+      venueW.value * 100,
+      venueD.value * 100,
+      { scaleX: newScaleX, scaleZ: newScaleZ }
+    )
+
+    // Sinkronkan kembali objek 3D bila posisi/skala/elevasi di-clamp ke batas venue
+    const clampedWorldX = -venueW.value / 2 + clamped.posisi_x / 100 + dimW / 2
+    const clampedWorldZ = -venueD.value / 2 + clamped.posisi_y / 100 + dimD / 2
+    obj.position.set(clampedWorldX, newElevY, clampedWorldZ)
+    obj.scale.set(
+      newScaleX * (prevT3.mirrorX ? -1 : 1),
+      newScaleY,
+      newScaleZ * (prevT3.mirrorZ ? -1 : 1)
+    )
 
     items.value[idx] = {
       ...item,
-      posisi_x: newPosX,
-      posisi_y: newPosY,
+      posisi_x: clamped.posisi_x,
+      posisi_y: clamped.posisi_y,
       rotasi: newRot,
       transform_3d: {
-        ...(item.transform_3d || {}),
-        elevationY: Number(obj.position.y.toFixed(2)),
-        scaleX: Number(Math.abs(obj.scale.x).toFixed(2)),
-        scaleY: Number(Math.abs(obj.scale.y).toFixed(2)),
-        scaleZ: Number(Math.abs(obj.scale.z).toFixed(2)),
+        ...prevT3,
+        elevationY: newElevY,
+        rotX: newRotX,
+        rotZ: newRotZ,
+        scaleX: newScaleX,
+        scaleY: newScaleY,
+        scaleZ: newScaleZ,
       },
     }
     isDirty.value = true
   } else if (selectedRef.value.kind === 'element') {
     const idx = elements.value.findIndex((e) => String(e.id) === String(selectedRef.value.id))
     if (idx === -1) return
+    const el = elements.value[idx]
+    const rotData = {
+      x: Math.round((obj.rotation.x * 180) / Math.PI),
+      y: Math.round((obj.rotation.y * 180) / Math.PI),
+      z: Math.round((obj.rotation.z * 180) / Math.PI),
+    }
+    const clampedPrim = clampPrimitivePosition(el, obj.position, rotData, obj.scale)
+    obj.position.set(clampedPrim.position_data.x, clampedPrim.position_data.y, clampedPrim.position_data.z)
+    obj.scale.set(clampedPrim.scale_data.x, clampedPrim.scale_data.y, clampedPrim.scale_data.z)
     elements.value[idx] = {
-      ...elements.value[idx],
-      position_data: { x: Number(obj.position.x.toFixed(2)), y: Number(obj.position.y.toFixed(2)), z: Number(obj.position.z.toFixed(2)) },
-      rotation_data: {
-        x: Math.round((obj.rotation.x * 180) / Math.PI),
-        y: Math.round((obj.rotation.y * 180) / Math.PI),
-        z: Math.round((obj.rotation.z * 180) / Math.PI),
-      },
-      scale_data: { x: Number(obj.scale.x.toFixed(2)), y: Number(obj.scale.y.toFixed(2)), z: Number(obj.scale.z.toFixed(2)) },
+      ...el,
+      position_data: clampedPrim.position_data,
+      rotation_data: rotData,
+      scale_data: clampedPrim.scale_data,
     }
     isDirty.value = true
   }
+
+  obj.updateWorldMatrix(true, true)
+  for (const helper of highlightHelpers) {
+    helper.update()
+  }
 }
 
-// Raycast helper ke lantai y = 0 (meter, snapped ke 0.25m)
+// Raycast helper ke lantai y = 0 (meter, snapped ke 0.25m) untuk gambar tembok
 function raycastFloor(e) {
   if (!renderer || !camera) return null
   const rect = renderer.domElement.getBoundingClientRect()
@@ -775,6 +1085,34 @@ function raycastFloor(e) {
     }
   }
   return null
+}
+
+// Raycast ketat ke area lantai venue (mengembalikan null jika kursor di luar lantai venue)
+// Melakukan snap ke grid 10 cm saat grid aktif, atau halus 1 cm saat grid nonaktif
+function raycastVenueFloor(e) {
+  if (!renderer || !camera || !raycaster) return null
+  const rect = renderer.domElement.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return null
+  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+    return null
+  }
+  const ndc = new THREE.Vector2(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    -((e.clientY - rect.top) / rect.height) * 2 + 1
+  )
+  raycaster.setFromCamera(ndc, camera)
+  const hit = new THREE.Vector3()
+  if (!raycaster.ray.intersectPlane(floorPlane, hit)) return null
+  if (Math.abs(hit.x) > venueW.value / 2 || Math.abs(hit.z) > venueD.value / 2) {
+    return null
+  }
+  const snapVal = showGrid.value
+    ? (v) => Math.round(v * 10) / 10   // 10 cm grid snap saat grid aktif
+    : (v) => Math.round(v * 100) / 100 // 1 cm halus saat grid nonaktif
+  return {
+    x: snapVal(hit.x),
+    z: snapVal(hit.z),
+  }
 }
 
 function updateWallPreviewLine() {
@@ -798,23 +1136,113 @@ function finishWallChain() {
   updateWallPreviewLine()
 }
 
+/**
+ * Trackpad Two-Finger Pan & Pinch-to-Zoom without orbiting the camera.
+ * Standard mouse wheel falls through to OrbitControls native zoom.
+ */
+function onViewportWheel(e) {
+  if (!camera || !controls) return
+
+  // Pinch-to-zoom (ctrlKey === true on trackpads) -> pure dolly along camera-target vector
+  if (e.ctrlKey) {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    const offset = camera.position.clone().sub(controls.target)
+    const curDist = offset.length()
+    const scale = Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.008)
+    const nextDist = Math.max(controls.minDistance || 2, Math.min(controls.maxDistance || 80, curDist * scale))
+    offset.setLength(nextDist)
+    camera.position.copy(controls.target).add(offset)
+    return
+  }
+
+  // Two-finger touchpad pan (horizontal/diagonal, atau geser vertikal halus tanpa notch mouse)
+  const isTrackpadPan =
+    Math.abs(e.deltaX) > 0 ||
+    (e.deltaMode === 0 && Math.abs(e.deltaY) > 0 && Math.abs(e.deltaY) < 40)
+  if (!isTrackpadPan) {
+    // Mouse wheel vertikal biasa -> biarkan OrbitControls menangani zoom native
+    return
+  }
+
+  e.preventDefault()
+  e.stopImmediatePropagation()
+
+  const dist = camera.position.distanceTo(controls.target)
+  const panScale = Math.max(0.003, dist * 0.0014)
+
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion)
+  right.y = 0
+  if (right.lengthSq() > 1e-6) right.normalize()
+
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion)
+  forward.y = 0
+  if (forward.lengthSq() > 1e-6) forward.normalize()
+  else forward.set(0, 0, -1)
+
+  const delta = new THREE.Vector3()
+    .addScaledVector(right, e.deltaX * panScale)
+    .addScaledVector(forward, -e.deltaY * panScale)
+
+  camera.position.add(delta)
+  controls.target.add(delta)
+}
+
 function setTool(tool) {
   activeTool.value = tool
   finishWallChain()
-  if (tool === 'wall') {
+  if (tool === 'hand' || tool === 'wall') {
     detachGizmo()
-  } else if (['translate', 'rotate', 'scale'].includes(tool) && selectedRef.value) {
-    applySelectionVisual(selectedRef.value)
+  } else if (['translate', 'rotate', 'scale'].includes(tool) && (selectedRefs.value.length > 0 || selectedRef.value)) {
+    applySelectionVisual(selectedRefs.value.length > 0 ? selectedRefs.value : selectedRef.value)
   } else {
     detachGizmo()
   }
 }
 
 function onViewportPointerDown(e) {
+  if (e.button !== 0) return
   pointerDownPos = { x: e.clientX, y: e.clientY }
 }
 
+function onViewportPointerLeave() {
+  if (bulkMoveRafId) {
+    cancelAnimationFrame(bulkMoveRafId)
+    bulkMoveRafId = null
+  }
+  pendingBulkPointerCoords = null
+  bulkCursorOnFloor.value = false
+  if (bulkPreviewGroup) {
+    bulkPreviewGroup.visible = false
+  }
+}
+
+function flushBulkCursorMove() {
+  bulkMoveRafId = null
+  if (!bulkPlacementActive.value || !pendingBulkPointerCoords) return
+  const pt = raycastVenueFloor(pendingBulkPointerCoords)
+  if (!pt) {
+    bulkCursorOnFloor.value = false
+    if (bulkPreviewGroup) bulkPreviewGroup.visible = false
+    return
+  }
+  bulkCursorOnFloor.value = true
+  if (bulkPreviewGroup) bulkPreviewGroup.visible = true
+  const nextX = Math.round((pt.x + venueW.value / 2) * 100)
+  const nextY = Math.round((pt.z + venueD.value / 2) * 100)
+  if (!bulkCursorPos.value || bulkCursorPos.value.x !== nextX || bulkCursorPos.value.y !== nextY) {
+    bulkCursorPos.value = { x: nextX, y: nextY }
+  }
+}
+
 function onViewportPointerMove(e) {
+  if (bulkPlacementActive.value) {
+    pendingBulkPointerCoords = { clientX: e.clientX, clientY: e.clientY }
+    if (!bulkMoveRafId) {
+      bulkMoveRafId = requestAnimationFrame(flushBulkCursorMove)
+    }
+    return
+  }
   if (activeTool.value === 'wall' && wallChainPoints.value.length > 0) {
     wallHoverPoint.value = clampWallPointToVenue(raycastFloor(e), venueW.value, venueD.value, DEFAULT_WALL_THICKNESS)
     updateWallPreviewLine()
@@ -822,7 +1250,28 @@ function onViewportPointerMove(e) {
 }
 
 async function onViewportPointerUp(e) {
+  if (e.button !== 0) return
+  if (gizmoWasDragging || transformControls?.dragging || transformControls?.axis) return
   if (Math.abs(e.clientX - pointerDownPos.x) > 5 || Math.abs(e.clientY - pointerDownPos.y) > 5) return
+  if (bulkPlacementActive.value) {
+    const pt = raycastVenueFloor(e)
+    if (!pt) return
+    bulkCursorOnFloor.value = true
+    bulkCursorPos.value = {
+      x: Math.round((pt.x + venueW.value / 2) * 100),
+      y: Math.round((pt.z + venueD.value / 2) * 100),
+    }
+    await nextTick()
+    const ok = await bulkPanelRef.value?.confirmPlacement?.()
+    if (!ok) {
+      const reason = bulkPanelRef.value?.getLastError?.() || 'Posisi susunan tidak valid. Geser ke area lantai yang kosong.'
+      errorSimpan.value = reason
+      setTimeout(() => {
+        if (errorSimpan.value === reason) errorSimpan.value = ''
+      }, 3500)
+    }
+    return
+  }
   if (activeTool.value === 'hand') return
 
   // 1. Wall Drawing Mode: klik titik A -> B -> C (clamp khusus tembok dengan inset thickness / 2)
@@ -919,29 +1368,35 @@ async function onViewportPointerUp(e) {
 
     if (ud.noteData) {
       selectedNote.value = ud.noteData
-      selectedRef.value = null
-      applySelectionVisual(null)
+      clearSelection()
       return
     }
 
     if (ud.kind === 'item' && ud.itemId) {
       selectedNote.value = null
-      selectedRef.value = { kind: 'item', id: ud.itemId }
-      applySelectionVisual(selectedRef.value)
+      if (e.shiftKey) {
+        toggleSelectionRef({ kind: 'item', id: ud.itemId })
+      } else {
+        setSelection([{ kind: 'item', id: ud.itemId }])
+      }
       return
     }
 
     if (ud.kind === 'element' && ud.elementId) {
       selectedNote.value = null
-      selectedRef.value = { kind: 'element', id: ud.elementId }
-      applySelectionVisual(selectedRef.value)
+      if (e.shiftKey) {
+        toggleSelectionRef({ kind: 'element', id: ud.elementId })
+      } else {
+        setSelection([{ kind: 'element', id: ud.elementId }])
+      }
       return
     }
   }
 
   selectedNote.value = null
-  selectedRef.value = null
-  applySelectionVisual(null)
+  if (!e.shiftKey) {
+    clearSelection()
+  }
 }
 
 function onViewportDblClick() {
@@ -953,12 +1408,28 @@ function onViewportDblClick() {
 
 // Actions from Left & Right Panels
 async function onAddDecoration(dek) {
+  const dimWCm = Math.max(10, Number(dek.panjang || 100))
+  const dimDCm = Math.max(10, Number(dek.lebar || 100))
+  const clamped = clampPosisiItem(
+    Math.round((venueW.value * 100 - dimWCm) / 2),
+    Math.round((venueD.value * 100 - dimDCm) / 2),
+    dimWCm,
+    dimDCm,
+    0,
+    venueW.value * 100,
+    venueD.value * 100
+  )
+  if (clamped.bounds.melebihiVenue) {
+    errorSimpan.value = `Ukuran "${dek.nama_dekorasi || 'Dekorasi'}" (${(dimWCm / 100).toFixed(1)}m × ${(dimDCm / 100).toFixed(1)}m) melebihi dimensi venue (${venueW.value}m × ${venueD.value}m).`
+    return
+  }
+  errorSimpan.value = ''
   pushHistory()
   const newItem = {
     id: `temp_item_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
     decoration_id: dek.id,
-    posisi_x: Math.round((venueW.value * 100 - Number(dek.panjang || 100)) / 2),
-    posisi_y: Math.round((venueD.value * 100 - Number(dek.lebar || 100)) / 2),
+    posisi_x: clamped.posisi_x,
+    posisi_y: clamped.posisi_y,
     rotasi: 0,
     jumlah: 1,
     transform_3d: { elevationY: 0, rotX: 0, rotZ: 0, scaleX: 1, scaleY: 1, scaleZ: 1, isVisible: true, isLocked: false },
@@ -1011,8 +1482,60 @@ async function onToggleCeiling() {
 }
 
 async function onUpdateItem(patch) {
+  const target = items.value.find((i) => String(i.id) === String(patch.id))
+  if (!target) return
+  if (target.transform_3d?.isLocked) {
+    errorSimpan.value = 'Objek sedang dikunci. Buka kunci pada panel Lapisan untuk mengubah propertinya.'
+    return
+  }
+
+  const prevT3 = target.transform_3d || { elevationY: 0, rotX: 0, rotZ: 0, scaleX: 1, scaleY: 1, scaleZ: 1, isVisible: true, isLocked: false }
+  const mergedT3 = patch.transform_3d ? { ...prevT3, ...patch.transform_3d } : { ...prevT3 }
+  const safeScaleX = Number(Math.max(0.1, Math.min(10, Number.isFinite(Number(mergedT3.scaleX)) && Number(mergedT3.scaleX) > 0 ? Math.abs(Number(mergedT3.scaleX)) : 1)).toFixed(2))
+  const safeScaleY = Number(Math.max(0.1, Math.min(10, Number.isFinite(Number(mergedT3.scaleY)) && Number(mergedT3.scaleY) > 0 ? Math.abs(Number(mergedT3.scaleY)) : 1)).toFixed(2))
+  const safeScaleZ = Number(Math.max(0.1, Math.min(10, Number.isFinite(Number(mergedT3.scaleZ)) && Number(mergedT3.scaleZ) > 0 ? Math.abs(Number(mergedT3.scaleZ)) : 1)).toFixed(2))
+  const safeElevY = Number(Math.max(-2, Math.min(50, Number.isFinite(Number(mergedT3.elevationY)) ? Number(mergedT3.elevationY) : 0)).toFixed(2))
+
+  const nextRot = patch.rotasi !== undefined ? normalisasiRotasi(patch.rotasi) : normalisasiRotasi(target.rotasi || 0)
+  const rawX = patch.posisi_x !== undefined && Number.isFinite(Number(patch.posisi_x)) ? Number(patch.posisi_x) : Number(target.posisi_x || 0)
+  const rawY = patch.posisi_y !== undefined && Number.isFinite(Number(patch.posisi_y)) ? Number(patch.posisi_y) : Number(target.posisi_y || 0)
+  const nextJumlah = patch.jumlah !== undefined ? Math.max(1, parseInt(patch.jumlah, 10) || 1) : Math.max(1, Number(target.jumlah || 1))
+
+  const dimWCm = Math.max(10, Number(target.Decoration?.panjang || 100))
+  const dimDCm = Math.max(10, Number(target.Decoration?.lebar || 100))
+  const clamped = clampPosisiItem(
+    rawX,
+    rawY,
+    dimWCm,
+    dimDCm,
+    nextRot,
+    venueW.value * 100,
+    venueD.value * 100,
+    { scaleX: safeScaleX, scaleZ: safeScaleZ }
+  )
+  if (clamped.bounds.melebihiVenue) {
+    errorSimpan.value = `Ukuran "${target.Decoration?.nama_dekorasi || 'Dekorasi'}" pada skala & rotasi tersebut melebihi dimensi venue (${venueW.value}m × ${venueD.value}m).`
+    return
+  }
+
+  errorSimpan.value = ''
   pushHistory()
-  items.value = items.value.map((i) => (String(i.id) === String(patch.id) ? { ...i, ...patch } : i))
+  const sanitizedItem = {
+    ...target,
+    ...patch,
+    posisi_x: clamped.posisi_x,
+    posisi_y: clamped.posisi_y,
+    rotasi: nextRot,
+    jumlah: nextJumlah,
+    transform_3d: {
+      ...mergedT3,
+      elevationY: safeElevY,
+      scaleX: safeScaleX,
+      scaleY: safeScaleY,
+      scaleZ: safeScaleZ,
+    },
+  }
+  items.value = items.value.map((i) => (String(i.id) === String(patch.id) ? sanitizedItem : i))
   isDirty.value = true
   await rebuildDynamicObjects()
 }
@@ -1020,6 +1543,10 @@ async function onUpdateItem(patch) {
 async function onUpdateElement(patch) {
   const target = elements.value.find((e) => String(e.id) === String(patch.id))
   if (!target) return
+  if (target.is_locked) {
+    errorSimpan.value = `"${target.name || 'Elemen'}" sedang dikunci. Buka kunci pada panel Lapisan untuk mengubah propertinya.`
+    return
+  }
 
   const candidate = { ...target, ...patch }
   if (candidate.element_type === 'wall' && patch.geometry_data) {
@@ -1047,6 +1574,10 @@ async function onUpdateElement(patch) {
         return
       }
     }
+  } else if (candidate.element_type === 'primitive' && patch.geometry_data) {
+    const clampedPrim = clampPrimitivePosition(candidate, candidate.position_data, candidate.rotation_data, candidate.scale_data)
+    candidate.position_data = clampedPrim.position_data
+    candidate.scale_data = clampedPrim.scale_data
   }
 
   errorSimpan.value = ''
@@ -1057,11 +1588,11 @@ async function onUpdateElement(patch) {
 }
 
 async function onApplyAllWalls(sourceWall) {
-  pushHistory()
   const h = sourceWall.geometry_data?.height || 3
   const t = sourceWall.geometry_data?.thickness || DEFAULT_WALL_THICKNESS
   const mat = { ...(sourceWall.material_data || {}) }
-  elements.value = elements.value.map((e) =>
+
+  const nextElements = elements.value.map((e) =>
     e.element_type === 'wall'
       ? {
           ...e,
@@ -1074,6 +1605,23 @@ async function onApplyAllWalls(sourceWall) {
         }
       : e
   )
+
+  for (const w of nextElements.filter((e) => e.element_type === 'wall')) {
+    const hosted = nextElements.filter(
+      (el) => ['door', 'window'].includes(el.element_type) && String(el.parent_id) === String(w.id)
+    )
+    if (hosted.length > 0) {
+      const cek = validateWallOpenings(w, hosted)
+      if (!cek.ok) {
+        errorSimpan.value = `Gagal menerapkan ke "${w.name}": ${cek.pesan}`
+        return
+      }
+    }
+  }
+
+  errorSimpan.value = ''
+  pushHistory()
+  elements.value = nextElements
   isDirty.value = true
   await rebuildDynamicObjects()
 }
@@ -1096,47 +1644,154 @@ async function onMirrorItem(axis) {
   })
 }
 
-async function onDuplicateSelected() {
-  if (!selectedRef.value) return
+async function onMoveSelectedGroup3D({ dx = 0, dy = 0 }) {
+  const targets = getSelectedUnlockedItems3D()
+  if (targets.length === 0) return
+  const moveRes = computeGroupMove(targets, dx, dy, venueW.value * 100, venueD.value * 100)
+  if (!moveRes.ok) {
+    errorSimpan.value = moveRes.reason
+    setTimeout(() => { errorSimpan.value = '' }, 3500)
+    return
+  }
   pushHistory()
-  if (selectedRef.value.kind === 'item') {
-    const it = items.value.find((i) => String(i.id) === String(selectedRef.value.id))
-    if (!it) return
-    const clone = {
-      ...JSON.parse(JSON.stringify(it)),
-      id: `temp_item_${Date.now()}`,
-      posisi_x: it.posisi_x + 40,
-      posisi_y: it.posisi_y + 40,
+  const updateMap = new Map(moveRes.updates.map((u) => [String(u.id), u]))
+  items.value = items.value.map((it) => {
+    const u = updateMap.get(String(it.id))
+    return u ? { ...it, posisi_x: u.posisi_x, posisi_y: u.posisi_y } : it
+  })
+  errorSimpan.value = ''
+  isDirty.value = true
+  await rebuildDynamicObjects()
+}
+
+async function onRotateSelectedGroup3D(deltaDeg) {
+  const targets = getSelectedUnlockedItems3D()
+  if (targets.length === 0) return
+  const rotRes = computeGroupRotation(targets, deltaDeg, venueW.value * 100, venueD.value * 100)
+  if (!rotRes.ok) {
+    errorSimpan.value = rotRes.reason
+    setTimeout(() => { errorSimpan.value = '' }, 3500)
+    return
+  }
+  pushHistory()
+  const updateMap = new Map(rotRes.updates.map((u) => [String(u.id), u]))
+  items.value = items.value.map((it) => {
+    const u = updateMap.get(String(it.id))
+    return u ? { ...it, posisi_x: u.posisi_x, posisi_y: u.posisi_y, rotasi: u.rotasi } : it
+  })
+  errorSimpan.value = ''
+  isDirty.value = true
+  await rebuildDynamicObjects()
+}
+
+async function onDuplicateSelected() {
+  const targets = selectedRefs.value.length > 0
+    ? selectedRefs.value
+    : (selectedRef.value ? [selectedRef.value] : [])
+  if (targets.length === 0) return
+
+  const newSelections = []
+  let didMutate = false
+
+  // Duplicate all selected decorations as one cohesive group preserving relative positions
+  const itemTargets = targets
+    .filter((t) => t.kind === 'item')
+    .map((t) => items.value.find((i) => String(i.id) === String(t.id)))
+    .filter(Boolean)
+
+  if (itemTargets.length > 0) {
+    const dupRes = computeGroupDuplicate(itemTargets, venueW.value * 100, venueD.value * 100, 50)
+    if (!dupRes.ok) {
+      errorSimpan.value = dupRes.reason
+      setTimeout(() => { errorSimpan.value = '' }, 3500)
+      return
     }
-    items.value.push(clone)
-    selectedRef.value = { kind: 'item', id: clone.id }
-  } else {
-    const el = elements.value.find((e) => String(e.id) === String(selectedRef.value.id))
-    if (!el || el.element_type !== 'primitive') return
+    pushHistory()
+    didMutate = true
+    for (const clone of dupRes.clones) {
+      items.value.push(clone)
+      newSelections.push({ kind: 'item', id: clone.id })
+    }
+  }
+
+  for (const target of targets.filter((t) => t.kind === 'element')) {
+    const el = elements.value.find((e) => String(e.id) === String(target.id))
+    if (!el || el.element_type !== 'primitive') continue
+    const clampedPrim = clampPrimitivePosition(
+      el,
+      { x: Number(el.position_data?.x || 0) + 0.5, y: Number(el.position_data?.y || 0), z: Number(el.position_data?.z || 0) + 0.5 },
+      el.rotation_data,
+      el.scale_data
+    )
+    if (!didMutate) {
+      pushHistory()
+      didMutate = true
+    }
     const clone = {
       ...JSON.parse(JSON.stringify(el)),
-      id: `temp_prim_${Date.now()}`,
+      id: `temp_prim_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: `${el.name} (Salinan)`,
-      position_data: { x: Number(el.position_data?.x || 0) + 0.5, y: Number(el.position_data?.y || 0), z: Number(el.position_data?.z || 0) + 0.5 },
+      position_data: clampedPrim.position_data,
+      is_locked: false,
     }
     elements.value.push(clone)
-    selectedRef.value = { kind: 'element', id: clone.id }
+    newSelections.push({ kind: 'element', id: clone.id })
   }
+
+  if (!didMutate) return
+  selectedRefs.value = newSelections
+  selectedRef.value = newSelections[newSelections.length - 1] || null
   isDirty.value = true
   await rebuildDynamicObjects()
 }
 
 async function onDeleteSelected() {
-  if (!selectedRef.value) return
-  pushHistory()
-  if (selectedRef.value.kind === 'item') {
-    items.value = items.value.filter((i) => String(i.id) !== String(selectedRef.value.id))
-  } else {
-    const delId = String(selectedRef.value.id)
-    // Hapus elemen sekaligus pintu/jendela yang menempel pada tembok ini
-    elements.value = elements.value.filter((e) => String(e.id) !== delId && String(e.parent_id) !== delId)
+  const targets = selectedRefs.value.length > 0
+    ? selectedRefs.value
+    : (selectedRef.value ? [selectedRef.value] : [])
+  if (targets.length === 0) return
+
+  const delItemIds = new Set()
+  const delElIds = new Set()
+  let lockedSkipped = 0
+
+  for (const target of targets) {
+    if (target.kind === 'item') {
+      const it = items.value.find((i) => String(i.id) === String(target.id))
+      if (!it) continue
+      if (it.transform_3d?.isLocked) {
+        lockedSkipped += 1
+        continue
+      }
+      delItemIds.add(String(it.id))
+    } else {
+      const el = elements.value.find((e) => String(e.id) === String(target.id))
+      if (!el) continue
+      if (el.is_locked) {
+        lockedSkipped += 1
+        continue
+      }
+      delElIds.add(String(el.id))
+    }
   }
-  selectedRef.value = null
+
+  if (delItemIds.size === 0 && delElIds.size === 0) {
+    if (lockedSkipped > 0) {
+      errorSimpan.value = 'Objek terpilih sedang dikunci. Buka kunci terlebih dahulu untuk menghapusnya.'
+    }
+    return
+  }
+
+  pushHistory()
+  if (delItemIds.size > 0) {
+    items.value = items.value.filter((i) => !delItemIds.has(String(i.id)))
+  }
+  if (delElIds.size > 0) {
+    elements.value = elements.value.filter((e) => !delElIds.has(String(e.id)) && !delElIds.has(String(e.parent_id)))
+  }
+
+  errorSimpan.value = lockedSkipped > 0 ? `${lockedSkipped} objek terkunci dilewati saat menghapus.` : ''
+  clearSelection()
   isDirty.value = true
   await rebuildDynamicObjects()
 }
@@ -1201,15 +1856,18 @@ function rebuildVenueFloorGeometry() {
   if (!scene) return
   const floorThickness = 0.08
   if (floorMesh) {
+    const prevFloorMat = floorMesh.material
     floorMesh.geometry?.dispose?.()
-    floorMesh.material?.dispose?.()
     floorMesh.geometry = new THREE.BoxGeometry(venueW.value, floorThickness, venueD.value)
     floorMesh.material = buildStandardMaterial(sceneSettings.value.floor, venueW.value / 2, venueD.value / 2)
+    safeDisposeMaterial(prevFloorMat)
     floorMesh.position.y = -floorThickness / 2
   }
   if (borderLine) {
     borderLine.geometry?.dispose?.()
-    borderLine.geometry = new THREE.EdgesGeometry(new THREE.BoxGeometry(venueW.value, 0.02, venueD.value))
+    const borderBoxGeo = new THREE.BoxGeometry(venueW.value, 0.02, venueD.value)
+    borderLine.geometry = new THREE.EdgesGeometry(borderBoxGeo)
+    borderBoxGeo.dispose()
   }
   if (gridHelper) {
     scene.remove(gridHelper)
@@ -1228,27 +1886,81 @@ function rebuildVenueFloorGeometry() {
 async function onUpdateVenueSize({ panjang_venue, lebar_venue }) {
   const proyekId = proyek.value?.id
   if (!proyekId || updatingVenue.value) return
+  const nextW = Number(panjang_venue)
+  const nextD = Number(lebar_venue)
+  if (!Number.isFinite(nextW) || !Number.isFinite(nextD) || nextW < 2 || nextD < 2) return
+
+  // Validasi dan hitung re-clamp sebelum mengirim perubahan ukuran venue ke backend (konsisten dengan Workspace 2D F-08)
+  const reclampResult = reclampItemsUntukVenue(items.value, nextW * 100, nextD * 100)
+  if (reclampResult.oversizedItems.length > 0) {
+    const daftarNama = reclampResult.oversizedItems
+      .slice(0, 3)
+      .map((o) => `"${o.nama}"`)
+      .join(', ')
+    errorSimpan.value = `Tidak dapat memperkecil venue menjadi ${nextW}m × ${nextD}m karena dekorasi ${daftarNama} melebihi ukuran venue baru.`
+    return
+  }
+
   updatingVenue.value = true
   errorSimpan.value = ''
   try {
     const res = await fetch(`${API}/proyek/${proyekId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', ...auth.authHeader() },
-      body: JSON.stringify({ panjang_venue, lebar_venue }),
+      body: JSON.stringify({ panjang_venue: nextW, lebar_venue: nextD }),
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(body.pesan || 'Gagal memperbarui ukuran venue.')
 
-    const updated = body.data || { ...proyek.value, panjang_venue, lebar_venue }
+    const updated = body.data || { ...proyek.value, panjang_venue: nextW, lebar_venue: nextD }
     if (dataRancangan.value) {
       if (dataRancangan.value.proyek) dataRancangan.value.proyek = { ...dataRancangan.value.proyek, ...updated }
       if (dataRancangan.value.Project) dataRancangan.value.Project = { ...dataRancangan.value.Project, ...updated }
       if (!dataRancangan.value.proyek && !dataRancangan.value.Project) dataRancangan.value.proyek = updated
     }
+
+    let adaPenyesuaian = false
+    if (reclampResult.hasChanges) {
+      items.value = reclampResult.items
+      adaPenyesuaian = true
+    }
+
+    // Re-clamp elemen struktur (tembok, plafon, bentuk dasar) agar tetap di dalam batas venue baru
+    if (elements.value.length > 0) {
+      elements.value = elements.value.map((el) => {
+        if (el.element_type === 'wall' && el.geometry_data) {
+          const clampedGeo = clampWallGeometryToVenue(el.geometry_data, nextW, nextD)
+          if (JSON.stringify(clampedGeo) !== JSON.stringify(el.geometry_data)) adaPenyesuaian = true
+          return { ...el, geometry_data: clampedGeo }
+        }
+        if (el.element_type === 'ceiling' && el.geometry_data) {
+          const nextGeo = {
+            ...el.geometry_data,
+            width: Math.min(Number(el.geometry_data.width || nextW), nextW),
+            depth: Math.min(Number(el.geometry_data.depth || nextD), nextD),
+          }
+          if (nextGeo.width !== el.geometry_data.width || nextGeo.depth !== el.geometry_data.depth) adaPenyesuaian = true
+          return { ...el, geometry_data: nextGeo }
+        }
+        if (el.element_type === 'primitive') {
+          const clampedPrim = clampPrimitivePosition(el, el.position_data, el.rotation_data, el.scale_data)
+          if (JSON.stringify(clampedPrim.position_data) !== JSON.stringify(el.position_data)) adaPenyesuaian = true
+          return { ...el, position_data: clampedPrim.position_data, scale_data: clampedPrim.scale_data }
+        }
+        return el
+      })
+    }
+
+    if (adaPenyesuaian) {
+      isDirty.value = true
+    }
+
     rebuildVenueFloorGeometry()
     await rebuildDynamicObjects()
-    pesanSukses.value = `Ukuran venue diperbarui menjadi ${panjang_venue}m × ${lebar_venue}m & tersinkron ke Proyek Saya!`
-    setTimeout(() => { pesanSukses.value = '' }, 3500)
+    pesanSukses.value = adaPenyesuaian
+      ? `Ukuran venue diperbarui menjadi ${nextW}m × ${nextD}m & posisi objek disesuaikan ke dalam batas baru. Klik Simpan untuk menyimpan.`
+      : `Ukuran venue diperbarui menjadi ${nextW}m × ${nextD}m & tersinkron ke Proyek Saya!`
+    setTimeout(() => { pesanSukses.value = '' }, 4000)
   } catch (err) {
     errorSimpan.value = err.message || 'Gagal memperbarui ukuran venue.'
   } finally {
@@ -1330,10 +2042,11 @@ async function simpanScene3D() {
   }
 }
 
-async function onAiApplied3D(fresh) {
+async function onRecommendationApplied3D(appliedPayload) {
+  const fresh = appliedPayload?.rancangan
   if (!fresh) return
-  dataRancangan.value = fresh
-  items.value = (fresh.DesignItems || []).map((di) => ({
+  const addedIds = new Set((appliedPayload.added_items || []).map((a) => Number(a.design_item_id)))
+  const mappedFresh = (fresh.DesignItems || []).map((di) => ({
     id: di.id,
     decoration_id: di.decoration_id,
     posisi_x: Number(di.posisi_x || 0),
@@ -1343,10 +2056,301 @@ async function onAiApplied3D(fresh) {
     transform_3d: di.transform_3d || { elevationY: 0, rotX: 0, rotZ: 0, scaleX: 1, scaleY: 1, scaleZ: 1, isVisible: true, isLocked: false },
     Decoration: di.Decoration || {},
   }))
-  elements.value = (fresh.Design3DElements || []).map((el) => ({ ...el }))
+
+  if (isDirty.value && addedIds.size > 0) {
+    const existingIds = new Set(items.value.map((it) => Number(it.id)))
+    const newlyAdded = mappedFresh.filter((di) => addedIds.has(Number(di.id)) && !existingIds.has(Number(di.id)))
+    items.value = [...items.value, ...newlyAdded]
+  } else {
+    dataRancangan.value = fresh
+    items.value = mappedFresh
+    elements.value = (fresh.Design3DElements || []).map((el) => ({ ...el }))
+    selectedRef.value = null
+    isDirty.value = false
+  }
+
   await rebuildDynamicObjects()
-  pesanSukses.value = 'Aksi AI Workspace 3D diterapkan!'
-  setTimeout(() => { pesanSukses.value = '' }, 3000)
+  const count = appliedPayload.added_items?.length || 0
+  pesanSukses.value = count > 0
+    ? `${count} dekorasi dari rekomendasi tersimpan ditambahkan ke Workspace 3D!`
+    : 'Rekomendasi tersimpan berhasil disinkronkan!'
+  setTimeout(() => { pesanSukses.value = '' }, 3500)
+}
+
+function clearBulkPreview3D() {
+  bulkPreviewVersion += 1
+  bulkPreviewMeshSig = ''
+  bulkPreviewBuildingSig = ''
+  bulkPreviewLayoutSig = ''
+  bulkPreviewLastValid = null
+  latestBulkPreviewData = null
+  if (bulkMoveRafId) {
+    cancelAnimationFrame(bulkMoveRafId)
+    bulkMoveRafId = null
+  }
+  pendingBulkPointerCoords = null
+  if (bulkPreviewGroup && scene) {
+    scene.remove(bulkPreviewGroup)
+  }
+  for (const instMesh of bulkPreviewInstancedMeshes) {
+    if (instMesh.userData?.ownsGeometry) {
+      instMesh.geometry?.dispose?.()
+    }
+    instMesh.dispose?.()
+  }
+  bulkPreviewInstancedMeshes = []
+  for (const mat of bulkPreviewGhostMats) {
+    mat?.dispose?.()
+  }
+  bulkPreviewGhostMats = []
+  bulkPreviewGroup = null
+}
+
+const GHOST_VALID_TINT = new THREE.Color(0xdbeafe)
+const GHOST_VALID_EMISSIVE = new THREE.Color(0x3b82f6)
+const GHOST_INVALID_TINT = new THREE.Color(0xef4444)
+const GHOST_INVALID_EMISSIVE = new THREE.Color(0xdc2626)
+
+function cloneGhostMaterial(srcMat) {
+  const mat = srcMat && typeof srcMat.clone === 'function'
+    ? srcMat.clone()
+    : new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65, metalness: 0.05 })
+  mat.transparent = true
+  mat.opacity = 0.45
+  mat.depthWrite = false
+  const validColor = mat.color ? mat.color.clone().lerp(GHOST_VALID_TINT, 0.55) : GHOST_VALID_TINT.clone()
+  mat.userData = {
+    ...(mat.userData || {}),
+    ghostValidColor: validColor,
+  }
+  if (mat.color) mat.color.copy(validColor)
+  if (mat.emissive) {
+    mat.emissive.copy(GHOST_VALID_EMISSIVE)
+    mat.emissiveIntensity = 0.16
+  }
+  mat.needsUpdate = true
+  return mat
+}
+
+function applyGhostValidationTint(isValid) {
+  if (bulkPreviewLastValid === isValid) return
+  bulkPreviewLastValid = isValid
+  for (const mat of bulkPreviewGhostMats) {
+    if (!mat) continue
+    mat.opacity = isValid ? 0.45 : 0.52
+    if (mat.color) {
+      mat.color.copy(isValid ? (mat.userData?.ghostValidColor || GHOST_VALID_TINT) : GHOST_INVALID_TINT)
+    }
+    if (mat.emissive) {
+      mat.emissive.copy(isValid ? GHOST_VALID_EMISSIVE : GHOST_INVALID_EMISSIVE)
+      mat.emissiveIntensity = isValid ? 0.16 : 0.36
+    }
+  }
+}
+
+function updateBulkGhostInstanceMatrices(localItems) {
+  const itemMatrix = new THREE.Matrix4()
+  const finalMatrix = new THREE.Matrix4()
+  const quat = new THREE.Quaternion()
+  const pos = new THREE.Vector3()
+  const scale = new THREE.Vector3(1, 1, 1)
+  const yAxis = new THREE.Vector3(0, 1, 0)
+
+  for (const instMesh of bulkPreviewInstancedMeshes) {
+    const subMatrix = instMesh.userData?.subMatrix
+    for (let i = 0; i < localItems.length; i += 1) {
+      const it = localItems[i]
+      pos.set(it.localX, 0, it.localZ)
+      quat.setFromAxisAngle(yAxis, it.rotY)
+      itemMatrix.compose(pos, quat, scale)
+      if (subMatrix) {
+        finalMatrix.multiplyMatrices(itemMatrix, subMatrix)
+      } else {
+        finalMatrix.copy(itemMatrix)
+      }
+      instMesh.setMatrixAt(i, finalMatrix)
+    }
+    instMesh.instanceMatrix.needsUpdate = true
+  }
+}
+
+async function onBulkPreview3D(previewData) {
+  if (!scene || !previewData?.placements?.length || !previewData.decoration) {
+    clearBulkPreview3D()
+    return
+  }
+
+  latestBulkPreviewData = previewData
+  const dek = previewData.decoration
+  const transforms = computeGhostInstanceTransforms(previewData, venueW.value, venueD.value)
+  const count = transforms.localItems.length
+  const wM = Math.max(0.2, Number(dek.panjang || 50) / 100)
+  const dM = Math.max(0.2, Number(dek.lebar || 50) / 100)
+  const hM = Math.max(0.2, Number(dek.tinggi || 90) / 100)
+  const meshSig = `${dek.id}|${count}`
+  const lp = previewData.layoutParams || previewData.summary || {}
+  const layoutSig = `${lp.pattern || ''}|${lp.columns || ''}|${lp.spacingX || ''}|${lp.spacingY || ''}|${lp.aisleWidth || ''}|${lp.rotation || 0}`
+
+  // Fast path 1 & 2: Reuse existing InstancedMesh group without recreating geometry or materials
+  if (bulkPreviewGroup && bulkPreviewMeshSig === meshSig && bulkPreviewInstancedMeshes.length > 0) {
+    if (bulkPreviewLayoutSig !== layoutSig) {
+      updateBulkGhostInstanceMatrices(transforms.localItems)
+      bulkPreviewLayoutSig = layoutSig
+    }
+    bulkPreviewGroup.position.set(transforms.anchorWorldX, 0, transforms.anchorWorldZ)
+    bulkPreviewGroup.visible = bulkCursorOnFloor.value
+    applyGhostValidationTint(transforms.allValid)
+    return
+  }
+
+  // Jangan batalkan pemuatan model yang sedang berjalan saat kursor bergerak!
+  // Setelah pemuatan selesai, ghost akan otomatis memakai latestBulkPreviewData terbaru.
+  if (bulkPreviewBuildingSig === meshSig) {
+    return
+  }
+
+  clearBulkPreview3D()
+  latestBulkPreviewData = previewData
+  bulkPreviewBuildingSig = meshSig
+  const myVersion = ++bulkPreviewVersion
+  const group = new THREE.Group()
+  group.name = 'bulk_preview_group'
+
+  // Gunakan resolver model yang persis sama dengan objek 3D asli (library + upload + procedural)
+  let cachedProto = null
+  let protoOwnsGeometry = false
+  const sourceInfo = resolveItemModelSource(dek, API_BASE, auth.token)
+  if (sourceInfo.kind === 'library' || sourceInfo.kind === 'upload') {
+    try {
+      const loader = createCompatibleGLTFLoader()
+      cachedProto = await load3DModel(loader, sourceInfo.url, wM, hM, dM)
+    } catch {
+      cachedProto = null
+    }
+  }
+  if (myVersion !== bulkPreviewVersion || !scene) return
+
+  if (!cachedProto) {
+    try {
+      cachedProto = generateProceduralAsset(dek, wM, hM, dM)
+      protoOwnsGeometry = true
+    } catch {
+      cachedProto = null
+    }
+  }
+
+  const instMeshes = []
+  const ghostMats = []
+
+  if (cachedProto) {
+    cachedProto.updateMatrixWorld(true)
+    const invRoot = cachedProto.matrixWorld.clone().invert()
+    cachedProto.traverse((child) => {
+      if (!child.isMesh || !child.geometry) return
+      const subMatrix = new THREE.Matrix4().multiplyMatrices(invRoot, child.matrixWorld)
+      let clonedMat
+      if (Array.isArray(child.material)) {
+        clonedMat = child.material.map((m) => {
+          const gm = cloneGhostMaterial(m)
+          ghostMats.push(gm)
+          return gm
+        })
+      } else {
+        clonedMat = cloneGhostMaterial(child.material)
+        ghostMats.push(clonedMat)
+      }
+      const instMesh = new THREE.InstancedMesh(child.geometry, clonedMat, count)
+      instMesh.castShadow = false
+      instMesh.receiveShadow = false
+      instMesh.frustumCulled = false
+      instMesh.raycast = () => {}
+      instMesh.userData = { subMatrix, ownsGeometry: protoOwnsGeometry }
+      group.add(instMesh)
+      instMeshes.push(instMesh)
+    })
+  }
+
+  if (instMeshes.length === 0) {
+    const fallbackGeo = new THREE.BoxGeometry(wM, hM, dM)
+    const fallbackMat = cloneGhostMaterial(null)
+    ghostMats.push(fallbackMat)
+    const instMesh = new THREE.InstancedMesh(fallbackGeo, fallbackMat, count)
+    instMesh.castShadow = false
+    instMesh.receiveShadow = false
+    instMesh.frustumCulled = false
+    instMesh.raycast = () => {}
+    instMesh.userData = {
+      subMatrix: new THREE.Matrix4().makeTranslation(0, hM / 2, 0),
+      ownsGeometry: true,
+    }
+    group.add(instMesh)
+    instMeshes.push(instMesh)
+  }
+
+  // Ambil data posisi & rotasi terbaru (karena kursor mungkin sudah bergerak saat model dimuat)
+  const finalData = latestBulkPreviewData || previewData
+  const finalTransforms = computeGhostInstanceTransforms(finalData, venueW.value, venueD.value)
+  const finalLp = finalData.layoutParams || finalData.summary || {}
+  const finalLayoutSig = `${finalLp.pattern || ''}|${finalLp.columns || ''}|${finalLp.spacingX || ''}|${finalLp.spacingY || ''}|${finalLp.aisleWidth || ''}|${finalLp.rotation || 0}`
+
+  bulkPreviewGroup = group
+  bulkPreviewInstancedMeshes = instMeshes
+  bulkPreviewGhostMats = ghostMats
+  bulkPreviewMeshSig = meshSig
+  bulkPreviewBuildingSig = ''
+  bulkPreviewLayoutSig = finalLayoutSig
+  bulkPreviewLastValid = null
+
+  updateBulkGhostInstanceMatrices(finalTransforms.localItems)
+  group.position.set(finalTransforms.anchorWorldX, 0, finalTransforms.anchorWorldZ)
+  group.visible = bulkCursorOnFloor.value
+  applyGhostValidationTint(finalTransforms.allValid)
+  scene.add(group)
+}
+
+async function onBulkApplied3D(responseBody) {
+  bulkPlacementActive.value = false
+  bulkCursorOnFloor.value = false
+  bulkCursorPos.value = null
+  clearBulkPreview3D()
+  const fresh = responseBody?.data
+  if (!fresh) return
+  // Rekam 1 langkah undo untuk seluruh batch Susun Massal
+  pushHistory()
+  const addedIds = new Set((responseBody.created_item_ids || []).map(Number))
+  const mappedFresh = (fresh.DesignItems || []).map((di) => ({
+    id: di.id,
+    decoration_id: di.decoration_id,
+    posisi_x: Number(di.posisi_x || 0),
+    posisi_y: Number(di.posisi_y || 0),
+    rotasi: Number(di.rotasi || 0),
+    jumlah: Math.max(1, Number(di.jumlah || 1)),
+    transform_3d: di.transform_3d || { elevationY: 0, rotX: 0, rotZ: 0, scaleX: 1, scaleY: 1, scaleZ: 1, isVisible: true, isLocked: false },
+    Decoration: di.Decoration || {},
+  }))
+
+  if (isDirty.value && addedIds.size > 0) {
+    const existingIds = new Set(items.value.map((it) => Number(it.id)))
+    const newlyAdded = mappedFresh.filter((di) => addedIds.has(Number(di.id)) && !existingIds.has(Number(di.id)))
+    items.value = [...items.value, ...newlyAdded]
+  } else {
+    dataRancangan.value = fresh
+    items.value = mappedFresh
+    elements.value = (fresh.Design3DElements || []).map((el) => ({ ...el }))
+    isDirty.value = false
+  }
+
+  await rebuildDynamicObjects()
+
+  if (Array.isArray(responseBody.created_item_ids) && responseBody.created_item_ids.length > 0) {
+    setSelection(responseBody.created_item_ids.map((id) => ({ kind: 'item', id: Number(id) })))
+  }
+
+  const count = responseBody.created_count || 0
+  pesanSukses.value = responseBody.already_applied
+    ? 'Susun Massal ini sudah diterapkan sebelumnya (tanpa duplikasi).'
+    : `Susun Massal berhasil: ${count} objek ditambahkan ke Workspace 3D!`
+  setTimeout(() => { pesanSukses.value = '' }, 4000)
 }
 
 // Camera Presets
@@ -1399,8 +2403,7 @@ function onWindowResize() {
 
 // Keyboard Shortcuts
 function onKeyDown(e) {
-  const tag = e.target?.tagName?.toLowerCase()
-  const isTyping = ['input', 'textarea', 'select'].includes(tag)
+  const isTyping = isEditableTarget(e.target)
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault()
     simpanScene3D()
@@ -1410,13 +2413,28 @@ function onKeyDown(e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); onDuplicateSelected(); return }
-  if (e.key === 'Enter' && activeTool.value === 'wall') { finishWallChain(); activeTool.value = 'select'; return }
-  if (e.key === 'Escape') { finishWallChain(); activeTool.value = 'select'; selectedRef.value = null; applySelectionVisual(null); return }
-  if (e.key === 'Delete' || e.key === 'Backspace') { if (selectedRef.value) { e.preventDefault(); onDeleteSelected() } return }
-  if (e.key.toLowerCase() === 'w') setTool('translate')
-  if (e.key.toLowerCase() === 'e') setTool('rotate')
-  if (e.key.toLowerCase() === 'r') setTool('scale')
-  if (e.key.toLowerCase() === 's') onSnapFloor()
+  if (e.key === 'Enter' && activeTool.value === 'wall') { finishWallChain(); setTool('select'); return }
+  if (e.key === 'Escape') {
+    if (bulkPlacementActive.value) {
+      bulkPlacementActive.value = false
+      bulkCursorOnFloor.value = false
+      bulkCursorPos.value = null
+      clearBulkPreview3D()
+      return
+    }
+    finishWallChain()
+    setTool('select')
+    clearSelection()
+    return
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') { if (selectedRefs.value.length > 0 || selectedRef.value) { e.preventDefault(); onDeleteSelected() } return }
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    const k = String(e.key || '').toLowerCase()
+    if (k === 'w') setTool('translate')
+    if (k === 'e') setTool('rotate')
+    if (k === 'r') setTool('scale')
+    if (k === 's') onSnapFloor()
+  }
 }
 
 function handleKembali() {
@@ -1480,6 +2498,8 @@ function onBeforeUnload(e) {
 
 function cleanupThreeScene() {
   rebuildVersion += 1
+  clearBulkPreview3D()
+  gltfInflightCache.clear()
   if (animationFrameId) { cancelAnimationFrame(animationFrameId); animationFrameId = null }
   if (resizeObserver) { resizeObserver.disconnect(); resizeObserver = null }
   window.removeEventListener('resize', onWindowResize)
@@ -1487,6 +2507,8 @@ function cleanupThreeScene() {
     renderer.domElement.removeEventListener('pointerdown', onViewportPointerDown)
     renderer.domElement.removeEventListener('pointermove', onViewportPointerMove)
     renderer.domElement.removeEventListener('pointerup', onViewportPointerUp)
+    renderer.domElement.removeEventListener('pointerleave', onViewportPointerLeave)
+    renderer.domElement.removeEventListener('wheel', onViewportWheel, { capture: true })
     renderer.domElement.removeEventListener('dblclick', onViewportDblClick)
   }
   transformControls?.dispose?.()
@@ -1495,11 +2517,7 @@ function cleanupThreeScene() {
     envRenderTarget.dispose()
     envRenderTarget = null
   }
-  if (highlightHelper) {
-    scene?.remove(highlightHelper)
-    highlightHelper.dispose?.()
-    highlightHelper = null
-  }
+  clearSelectionHighlights()
   if (scene) {
     disposeObject3D(scene)
     scene = null
@@ -1519,6 +2537,11 @@ function cleanupThreeScene() {
   }
   interactiveMeshes.length = 0
   objectGroupMap.clear()
+  if (import.meta.env.DEV || import.meta.env.VITE_E2E_DIAGNOSTICS === 'true') {
+    if (typeof window !== 'undefined' && window.__WEDSPACE_3D_DIAG__) {
+      delete window.__WEDSPACE_3D_DIAG__
+    }
+  }
 }
 
 onMounted(() => {
@@ -1541,7 +2564,7 @@ onUnmounted(() => {
   >
     <!-- Error Loading -->
     <div v-if="error" class="flex h-full w-full items-center justify-center p-6 text-center">
-      <div class="max-w-md rounded-[4px] bg-ivory/95 p-8 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
+      <div class="ws3d-hud-card max-w-md rounded-[4px] bg-ivory/95 p-8 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md">
         <i class="fa-solid fa-circle-exclamation text-3xl text-[#7E131D]"></i>
         <h2 class="font-heading mt-3 text-lg font-bold text-burgundy">Gagal Memuat Workspace 3D</h2>
         <p class="mt-1 text-xs text-muted">{{ error }}</p>
@@ -1612,11 +2635,26 @@ onUnmounted(() => {
         <i class="fa-solid fa-circle-exclamation"></i><span>{{ errorSimpan }}</span>
         <button type="button" class="ml-1 rounded-[2px] bg-burgundy-deep/60 px-2 py-0.5 text-[0.6875rem] hover:bg-burgundy-deep transition" @click="errorSimpan = ''">Tutup</button>
       </div>
+      <div
+        v-if="modelWarningBanner && !modelWarningDismissed"
+        role="status"
+        class="pointer-events-auto flex max-w-2xl items-center gap-2 rounded-[3px] border border-amber-300/60 bg-amber-900/95 px-4 py-1.5 text-xs font-medium text-amber-50 shadow-[0_6px_18px_rgba(44,2,6,0.22)]"
+      >
+        <i class="fa-solid fa-triangle-exclamation text-amber-300"></i>
+        <span>{{ modelWarningBanner }}</span>
+        <button
+          type="button"
+          class="ml-1 flex-shrink-0 rounded-[2px] bg-amber-950/60 px-2 py-0.5 text-[0.6875rem] hover:bg-amber-950 transition"
+          @click="modelWarningDismissed = true"
+        >
+          Tutup
+        </button>
+      </div>
 
       <!-- Active Wall Drawing HUD -->
       <div
         v-if="!error && activeTool === 'wall'"
-        class="pointer-events-none flex items-center gap-2 rounded-[3px] bg-ivory/95 px-4 py-1.5 text-xs font-semibold text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md"
+        class="ws3d-hud-card pointer-events-none flex items-center gap-2 rounded-[3px] bg-ivory/95 px-4 py-1.5 text-xs font-semibold text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
         <i class="fa-solid fa-pen-ruler text-[#7E131D]"></i>
         <span v-if="wallChainPoints.length === 0">Klik titik awal pada lantai untuk mulai menggambar tembok</span>
@@ -1626,7 +2664,7 @@ onUnmounted(() => {
       <!-- Active Door / Window HUD -->
       <div
         v-else-if="!error && (activeTool === 'door' || activeTool === 'window')"
-        class="pointer-events-none flex items-center gap-2 rounded-[3px] bg-ivory/95 px-4 py-1.5 text-xs font-semibold text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md"
+        class="ws3d-hud-card pointer-events-none flex items-center gap-2 rounded-[3px] bg-ivory/95 px-4 py-1.5 text-xs font-semibold text-burgundy shadow-[0_6px_18px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
         <i :class="['fa-solid text-[#7E131D]', activeTool === 'door' ? 'fa-door-open' : 'fa-window-maximize']"></i>
         <span>Klik pada salah satu tembok 3D untuk memasang {{ activeTool === 'door' ? 'pintu' : 'jendela' }}</span>
@@ -1680,7 +2718,7 @@ onUnmounted(() => {
       <i class="fa-solid fa-chevron-left text-xs"></i>
     </button>
 
-    <!-- Floating Right Panel: Daftar Objek & Properti OR Catatan / AI Drawer -->
+    <!-- Floating Right Panel: Daftar Objek & Properti OR Catatan / Rekomendasi Tersimpan -->
     <div
       v-if="!error"
       class="absolute top-[4.625rem] bottom-[3.25rem] right-3.5 z-20 w-[16.5rem] max-w-[calc(100vw-1.75rem)] xl:w-[17.5rem] transition-[transform,opacity] duration-200 ease-out will-change-transform"
@@ -1701,14 +2739,37 @@ onUnmounted(() => {
         />
       </div>
       <div
-        v-else-if="activeRightDrawer === 'ai' && rancangan?.id"
+        v-else-if="activeRightDrawer === 'recommendations' && rancangan?.id && proyek?.id"
         class="ws3d-drawer-themed h-full overflow-hidden rounded-[4px] bg-ivory/95 shadow-[0_8px_24px_rgba(44,2,6,0.14)] backdrop-blur-md"
       >
-        <AiWorkspacePanel
+        <SavedRecommendationPanel
+          :project-id="proyek.id"
           :design-id="rancangan.id"
           mode="3d"
-          @applied="onAiApplied3D"
+          :dark-mode="isDarkMode"
+          @applied="onRecommendationApplied3D"
           @tutup="activeRightDrawer = null"
+        />
+      </div>
+      <div
+        v-else-if="activeRightDrawer === 'bulk' && rancangan?.id && proyek"
+        class="h-full overflow-hidden rounded-[16px] shadow-[0_12px_32px_rgba(20,5,10,0.42)]"
+      >
+        <BulkArrangementPanel
+          ref="bulkPanelRef"
+          :design-id="rancangan.id"
+          :proyek="proyek"
+          :existing-items="items"
+          :existing-elements-3-d="elements"
+          :existing-structures-2-d="dataRancangan?.DesignStructures || []"
+          :placement-active="bulkPlacementActive"
+          :cursor-pos="bulkCursorPos"
+          mode="3d"
+          :dark-mode="isDarkMode"
+          @update:placement-active="bulkPlacementActive = $event"
+          @preview="onBulkPreview3D"
+          @applied="onBulkApplied3D"
+          @tutup="activeRightDrawer = null; bulkPlacementActive = false; bulkCursorOnFloor = false; bulkCursorPos = null; clearBulkPreview3D()"
         />
       </div>
       <RightPanel3D
@@ -1716,11 +2777,12 @@ onUnmounted(() => {
         :items="items"
         :elements="elements"
         :selected-ref="selectedRef"
+        :selected-refs="selectedRefs"
         :proyek="proyek"
         :venue-w="venueW"
         :venue-d="venueD"
         :updating-venue="updatingVenue"
-        @select="selectedRef = $event; applySelectionVisual($event)"
+        @select="onSelectFromPanel"
         @update-item="onUpdateItem"
         @update-element="onUpdateElement"
         @update-venue-size="onUpdateVenueSize"
@@ -1729,6 +2791,8 @@ onUnmounted(() => {
         @mirror-item="onMirrorItem"
         @duplicate-selected="onDuplicateSelected"
         @delete-selected="onDeleteSelected"
+        @move-group="onMoveSelectedGroup3D"
+        @rotate-group="onRotateSelectedGroup3D"
         @toggle-visibility="onToggleVisibility"
         @toggle-lock="onToggleLock"
         @tutup="rightPanelOpen = false"
@@ -1792,6 +2856,7 @@ onUnmounted(() => {
 .ws3d-dark header > div,
 .ws3d-dark aside,
 .ws3d-dark footer > div,
+.ws3d-dark .ws3d-hud-card,
 .ws3d-dark button[aria-label="Buka Panel Kiri"],
 .ws3d-dark button[aria-label="Buka Panel Kanan"] {
   background-color: rgba(34, 35, 45, 0.94) !important;
@@ -1856,8 +2921,13 @@ onUnmounted(() => {
   color: #64748B !important;
 }
 
-.ws3d-dark .text-\[\#7F1125\] {
+.ws3d-dark .text-\[\#7F1125\],
+.ws3d-dark .text-\[\#7E131D\] {
   color: #FDA4AF !important;
+}
+
+.ws3d-dark .text-muted {
+  color: #CBD5E1 !important;
 }
 
 .ws3d-dark .text-emerald-700 {
@@ -1992,6 +3062,10 @@ onUnmounted(() => {
 
 .ws3d-dark .ws3d-drawer-themed .text-muted {
   color: #F47280 !important;
+}
+
+.ws3d-dark .ws3d-drawer-themed .text-crimson {
+  color: #FDA4AF !important;
 }
 
 .ws3d-dark .ws3d-drawer-themed :not(.ws-note-card) > .text-cherry,

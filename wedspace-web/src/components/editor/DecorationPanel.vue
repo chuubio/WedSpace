@@ -3,8 +3,11 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import {
   hasGlbModel,
+  isFlatFloorDecoration,
   renderAsset2DFrontThumbnail,
   loadAsset2DFrontThumbnail,
+  renderAsset2DTopDownThumbnail,
+  loadAsset2DTopDownThumbnail,
 } from '../../utils/workspace3d/AssetThumbnail'
 
 defineProps({
@@ -14,7 +17,8 @@ defineProps({
 const emit = defineEmits(['tambah-item', 'tutup'])
 
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../../config/api'
+import { resolveDecorationImageUrl } from '../../utils/mediaUrl'
 
 const selectedCategory = ref(null) // null = daftar folder | '__saya__' | '<NamaKategori>'
 const cari = ref('')
@@ -250,7 +254,8 @@ const front2DThumbs = ref({})
 function muatFront2DUntukDaftar(list) {
   for (const d of list || []) {
     if (!d?.id || front2DThumbs.value[d.id] || !hasGlbModel(d)) continue
-    loadAsset2DFrontThumbnail(d, auth.token).then((url) => {
+    const loader = isFlatFloorDecoration(d) ? loadAsset2DTopDownThumbnail : loadAsset2DFrontThumbnail
+    loader(d, auth.token).then((url) => {
       if (url) {
         front2DThumbs.value = { ...front2DThumbs.value, [d.id]: url }
       }
@@ -272,17 +277,16 @@ function resolveThumbnail(d) {
   if (!d) return { src: '', isPhoto: false }
   // 1. Jika aset khusus unggahan 2D (punya gambar dan bukan model GLB), tampilkan gambar aslinya
   if (d.gambar && !hasGlbModel(d) && !gagalMuatGambar.value[`img_${d.id}`]) {
-    let url = d.gambar.startsWith('http') ? d.gambar : `http://localhost:3000${d.gambar}`
-    if (d.visibility === 'private' && auth?.token) {
-      url += `${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(auth.token)}`
-    }
+    const url = resolveDecorationImageUrl(d)
     return { src: url, isPhoto: false }
   }
-  // 2. Render tampak depan lurus (ortografis, latar transparan) khusus katalog 2D
+  // 2. Render tampak atas untuk aset lantai datar (karpet/runner) & tampak depan ortografis untuk aset tegak di katalog 2D
   if (front2DThumbs.value[d.id]) {
     return { src: front2DThumbs.value[d.id], isPhoto: false }
   }
-  const preview = renderAsset2DFrontThumbnail(d)
+  const preview = isFlatFloorDecoration(d)
+    ? renderAsset2DTopDownThumbnail(d)
+    : renderAsset2DFrontThumbnail(d)
   if (preview) return { src: preview, isPhoto: false }
   return { src: '', isPhoto: false }
 }

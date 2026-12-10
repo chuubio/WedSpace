@@ -10,7 +10,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const sub = useSubscriptionStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../config/api'
 
 const proyek = ref(null)
 const sibuk = ref(false)
@@ -266,7 +266,7 @@ onMounted(() => {
         >
           <input
             v-model="namaBaru"
-            placeholder="Nama rancangan baru (opsional — otomatis bernomor)"
+            placeholder="Nama rancangan baru (opsional)"
             class="ws-input flex-1"
           />
           <button

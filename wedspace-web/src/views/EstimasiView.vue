@@ -2,16 +2,22 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useSubscriptionStore } from '../stores/subscription'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+const sub = useSubscriptionStore()
+import { API_URL as API, API_BASE } from '../config/api'
+import { resolveDecorationImageUrl } from '../utils/mediaUrl'
 
 const memuat = ref(true)
 const error = ref('')
 const errorStatus = ref(null)
 const dataEstimasi = ref(null)
+const mengekspor = ref(false)
+const pesanEkspor = ref('')
+const suksesEkspor = ref('')
 
 async function muatEstimasi() {
   memuat.value = true
@@ -53,6 +59,12 @@ const ringkasan = computed(() => dataEstimasi.value?.ringkasan || {})
 const jumlahJenisDekorasi = computed(() => Number(ringkasan.value.jumlah_jenis_dekorasi ?? detailBiaya.value.length))
 const totalUnitDekorasi = computed(() => Number(ringkasan.value.total_unit_dekorasi ?? 0))
 const totalEstimasi = computed(() => Number(ringkasan.value.total_estimasi ?? dataEstimasi.value?.total_estimasi ?? 0))
+const jumlahItemTanpaHarga = computed(() => {
+  if (ringkasan.value.jumlah_item_tanpa_harga !== undefined && ringkasan.value.jumlah_item_tanpa_harga !== null) {
+    return Number(ringkasan.value.jumlah_item_tanpa_harga)
+  }
+  return detailBiaya.value.filter((item) => item.harga_belum_ditentukan || Number(item.harga_satuan) === 0).length
+})
 const anggaran = computed(() => {
   const val = ringkasan.value.anggaran !== undefined ? ringkasan.value.anggaran : dataEstimasi.value?.anggaran
   return val !== null && val !== undefined ? Number(val) : null
@@ -87,19 +99,53 @@ function rupiah(n) {
 function urlGambar(item) {
   const gambar = typeof item === 'string' ? item : item?.gambar
   if (!gambar) return ''
-  let url = gambar.startsWith('http') ? gambar : `http://localhost:3000${gambar}`
-  const isPrivate = typeof item === 'object' && item?.visibility === 'private'
-  if ((isPrivate || typeof item === 'string') && auth?.token) {
-    url += `${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(auth.token)}`
+  if (typeof item === 'object' && item) {
+    return resolveDecorationImageUrl(item)
   }
-  return url
+  return gambar.startsWith('http') ? gambar : `${API_BASE}${gambar}`
 }
 
 function inisial(nama) {
   return (nama || '?').trim().charAt(0).toUpperCase()
 }
 
-onMounted(muatEstimasi)
+async function eksporPdf() {
+  if (mengekspor.value || !route.params.id) return
+  pesanEkspor.value = ''
+  suksesEkspor.value = ''
+  mengekspor.value = true
+  try {
+    const res = await fetch(`${API}/rancangan/${route.params.id}/ekspor`, {
+      headers: auth.authHeader(),
+    })
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}))
+      throw new Error(data.pesan || 'Gagal mengekspor PDF estimasi.')
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const tautan = document.createElement('a')
+    tautan.href = url
+    const namaFile = String(rancangan.value?.nama_rancangan || `rancangan-${route.params.id}`)
+      .replace(/[^a-z0-9-_]+/gi, '-')
+      .toLowerCase()
+    tautan.download = `${namaFile}.pdf`
+    document.body.appendChild(tautan)
+    tautan.click()
+    tautan.remove()
+    URL.revokeObjectURL(url)
+    suksesEkspor.value = 'PDF estimasi rancangan berhasil diunduh.'
+  } catch (err) {
+    pesanEkspor.value = err.message || 'Gagal mengekspor PDF estimasi.'
+  } finally {
+    mengekspor.value = false
+  }
+}
+
+onMounted(() => {
+  muatEstimasi()
+  sub.muat().catch(() => {})
+})
 </script>
 
 <template>
@@ -126,6 +172,25 @@ onMounted(muatEstimasi)
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button
+          v-if="route.params.id && sub.bisaEksporPdf"
+          type="button"
+          class="ws-btn-cream px-4 py-2 text-xs disabled:opacity-50"
+          :disabled="mengekspor || memuat || !!error"
+          title="Ekspor ringkasan estimasi ke PDF (Premium)"
+          @click="eksporPdf"
+        >
+          <i :class="['fa-solid mr-1.5 text-crimson', mengekspor ? 'fa-spinner fa-spin' : 'fa-file-pdf']"></i>
+          {{ mengekspor ? 'Mengekspor…' : 'Ekspor PDF' }}
+        </button>
+        <RouterLink
+          v-else-if="route.params.id"
+          to="/langganan"
+          class="ws-btn-outline-cream px-4 py-2 text-xs"
+          title="Ekspor PDF hanya tersedia pada paket Premium. Klik untuk melihat paket."
+        >
+          <i class="fa-solid fa-lock mr-1.5 text-[0.68rem]"></i>Ekspor PDF (Premium)
+        </RouterLink>
         <RouterLink
           v-if="route.params.id"
           :to="`/rancangan/${route.params.id}/3d`"
@@ -135,6 +200,26 @@ onMounted(muatEstimasi)
           <i class="fa-solid fa-cube mr-1.5 text-crimson"></i>Visualisasi 3D
         </RouterLink>
       </div>
+    </div>
+
+    <div
+      v-if="suksesEkspor"
+      class="flex items-center justify-between rounded-[3px] bg-burgundy-deep px-4 py-3 text-sm font-medium text-ivory"
+    >
+      <span><i class="fa-solid fa-circle-check mr-1.5 text-emerald-300"></i>{{ suksesEkspor }}</span>
+      <button type="button" class="text-ivory/65 hover:text-ivory" @click="suksesEkspor = ''">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div
+      v-if="pesanEkspor"
+      class="flex items-center justify-between rounded-[3px] bg-crimson/90 px-4 py-3 text-sm font-medium text-ivory"
+    >
+      <span><i class="fa-solid fa-circle-exclamation mr-1.5"></i>{{ pesanEkspor }}</span>
+      <button type="button" class="text-ivory/75 hover:text-ivory" @click="pesanEkspor = ''">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
     </div>
 
     <!-- Loading State -->
@@ -254,6 +339,10 @@ onMounted(muatEstimasi)
           <p class="mt-3 border-t border-burgundy/10 pt-2.5 text-xs text-muted">
             <strong class="text-burgundy">{{ jumlahJenisDekorasi }}</strong> jenis dekorasi ·
             <strong class="text-burgundy">{{ totalUnitDekorasi }}</strong> unit dalam layout.
+            <span v-if="jumlahItemTanpaHarga > 0" class="mt-1 block text-[0.7rem] text-crimson">
+              <strong>{{ jumlahItemTanpaHarga }}</strong> item belum memiliki harga referensi (belum termasuk dalam total).
+              <RouterLink to="/katalog/saya" class="ml-1 font-semibold underline">Atur di Katalog Saya</RouterLink>
+            </span>
           </p>
         </div>
 
@@ -457,7 +546,11 @@ onMounted(muatEstimasi)
                     </span>
                   </td>
                   <td class="px-4 py-3 text-right font-semibold text-ink">
-                    {{ rupiah(item.harga_satuan) }}
+                    <span v-if="item.harga_belum_ditentukan || Number(item.harga_satuan) === 0" class="inline-flex flex-col items-end gap-0.5">
+                      <span class="rounded-[2px] bg-champagne px-2 py-0.5 text-[0.65rem] font-semibold text-burgundy">Belum ditetapkan</span>
+                      <RouterLink to="/katalog/saya" class="text-[0.625rem] font-medium text-crimson hover:underline">Atur di Katalog Saya</RouterLink>
+                    </span>
+                    <template v-else>{{ rupiah(item.harga_satuan) }}</template>
                   </td>
                   <td class="px-4 py-3 text-center">
                     <span class="rounded-[2px] bg-champagne/60 px-2.5 py-0.5 font-bold text-burgundy">
@@ -465,7 +558,8 @@ onMounted(muatEstimasi)
                     </span>
                   </td>
                   <td class="px-4 py-3 text-right text-sm font-bold text-crimson">
-                    {{ rupiah(item.subtotal) }}
+                    <span v-if="item.harga_belum_ditentukan || Number(item.harga_satuan) === 0" class="text-xs font-semibold text-muted">Belum ditetapkan</span>
+                    <template v-else>{{ rupiah(item.subtotal) }}</template>
                   </td>
                 </tr>
               </tbody>
@@ -519,7 +613,13 @@ onMounted(muatEstimasi)
               <div class="grid grid-cols-3 gap-2 border-t border-burgundy/10 pt-2 text-xs">
                 <div>
                   <span class="block text-[0.65rem] text-muted">Harga Satuan</span>
-                  <span class="font-semibold text-ink">{{ rupiah(item.harga_satuan) }}</span>
+                  <span class="font-semibold text-ink">
+                    <span v-if="item.harga_belum_ditentukan || Number(item.harga_satuan) === 0" class="inline-flex flex-col items-start gap-0.5">
+                      <span>Belum ditetapkan</span>
+                      <RouterLink to="/katalog/saya" class="text-[0.625rem] font-medium text-crimson hover:underline">Atur di Katalog Saya</RouterLink>
+                    </span>
+                    <template v-else>{{ rupiah(item.harga_satuan) }}</template>
+                  </span>
                 </div>
                 <div class="text-center">
                   <span class="block text-[0.65rem] text-muted">Jumlah</span>
@@ -527,7 +627,8 @@ onMounted(muatEstimasi)
                 </div>
                 <div class="text-right">
                   <span class="block text-[0.65rem] text-muted">Subtotal</span>
-                  <span class="font-bold text-crimson">{{ rupiah(item.subtotal) }}</span>
+                  <span v-if="item.harga_belum_ditentukan || Number(item.harga_satuan) === 0" class="text-xs font-semibold text-muted">Belum ditetapkan</span>
+                  <span v-else class="font-bold text-crimson">{{ rupiah(item.subtotal) }}</span>
                 </div>
               </div>
             </div>

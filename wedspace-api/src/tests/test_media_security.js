@@ -1,23 +1,35 @@
-require('dotenv').config();
+const {
+  requireAiValidationEnvironment,
+  assertAiValidationDbActive,
+  assertMigration013Present,
+} = require('../config/loadAiValidationEnvironment');
+requireAiValidationEnvironment();
 const fs = require('node:fs');
 const path = require('node:path');
+const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { sequelize, User, Decoration } = require('../models');
 
 async function testMediaSecurity() {
-  await sequelize.authenticate();
+  await assertAiValidationDbActive(sequelize);
+  await assertMigration013Present(sequelize);
 
+  const hash = await bcrypt.hash('password123', 10);
   const [woA] = await User.findOrCreate({
     where: { username_email: 'wo@wedspace.test' },
+    defaults: { nama: 'WO A Media Test', username_email: 'wo@wedspace.test', password: hash, role: 'wo' },
   });
 
   const [woB] = await User.findOrCreate({
     where: { username_email: 'wo2@wedspace.test' },
+    defaults: { nama: 'WO B Media Test', username_email: 'wo2@wedspace.test', password: hash, role: 'wo' },
   });
 
   const dirGambar = path.join(__dirname, '..', '..', 'uploads', 'gambar');
-  const dummyFile = 'dummy-private-test.jpg';
-  fs.writeFileSync(path.join(dirGambar, dummyFile), 'dummy-content');
+  fs.mkdirSync(dirGambar, { recursive: true });
+  const dummyFile = `dummy-private-test-${Date.now()}.jpg`;
+  const dummyPath = path.join(dirGambar, dummyFile);
+  fs.writeFileSync(dummyPath, 'dummy-content');
 
   // Buat dekorasi privat milik WO A
   const decPrivat = await Decoration.create({
@@ -31,6 +43,8 @@ async function testMediaSecurity() {
     created_by_user_id: woA.id,
     visibility: 'private',
   });
+
+  try {
 
   const { periksaAksesMedia } = require('../middleware/mediaAkses');
 
@@ -76,14 +90,16 @@ async function testMediaSecurity() {
   const res3 = mockRes();
   await periksaAksesMedia(mockReq({ authorization: `Bearer ${tokenWoA}` }), res3, () => {});
   console.log('Test Media 3 (Token WO A):', res3.fileSent ? 'PASS (File terkirim)' : 'FAIL');
-
-  // Bersihkan data uji
-  await decPrivat.destroy();
-  if (fs.existsSync(path.join(dirGambar, dummyFile))) {
-    fs.unlinkSync(path.join(dirGambar, dummyFile));
+  const allPassed = res1.statusCode === 403 && res2.statusCode === 403 && Boolean(res3.fileSent);
+  if (!allPassed) process.exitCode = 1;
+  } finally {
+    // Bersihkan hanya data dan file tepat milik run uji ini
+    await decPrivat.destroy().catch(() => {});
+    if (fs.existsSync(dummyPath)) {
+      fs.unlinkSync(dummyPath);
+    }
+    await sequelize.close();
   }
-
-  await sequelize.close();
 }
 
 testMediaSecurity();

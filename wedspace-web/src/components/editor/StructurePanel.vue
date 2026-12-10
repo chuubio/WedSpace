@@ -12,7 +12,7 @@ const props = defineProps({
 const emit = defineEmits(['updated', 'tutup'])
 
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../../config/api'
 
 const sibuk = ref(false)
 const error = ref('')

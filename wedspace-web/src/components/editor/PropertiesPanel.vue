@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useAuthStore } from '../../stores/auth'
-import { hitungBatasPosisi, normalisasiRotasi } from '../../utils/layoutBounds'
+import { resolveDecorationImageUrl } from '../../utils/mediaUrl'
+import { hitungBatasPosisi, normalisasiRotasi, hitungFootprintItem, normalisasiSkala } from '../../utils/layoutBounds'
 import LayersPanel from './LayersPanel.vue'
 
 const props = defineProps({
@@ -28,6 +29,7 @@ const emit = defineEmits([
   'update-prop',
   'update-venue-size',
   'duplikasi-item',
+  'rotate-group',
   'hapus-item',
   'toggle-grid',
   'toggle-snap',
@@ -57,16 +59,18 @@ function submitVenueSize() {
   emit('update-venue-size', { panjang_venue: w, lebar_venue: d })
 }
 
+const footprintTerpilih = computed(() => hitungFootprintItem(props.selectedItem))
+
 const batasPosisi = computed(() => {
-  const itemW = Number(props.selectedItem?.Decoration?.panjang || 100)
-  const itemH = Number(props.selectedItem?.Decoration?.lebar || 100)
+  const fp = footprintTerpilih.value
   const rotasi = Number(props.selectedItem?.rotasi || 0)
   return hitungBatasPosisi(
-    itemW,
-    itemH,
+    fp.baseW,
+    fp.baseH,
     rotasi,
     (props.panjangVenue || 1) * 100,
-    (props.lebarVenue || 1) * 100
+    (props.lebarVenue || 1) * 100,
+    { scaleX: fp.scaleX, scaleZ: fp.scaleZ }
   )
 })
 
@@ -86,11 +90,7 @@ function rupiah(n) {
 
 function urlGambar(d) {
   if (!d?.gambar) return ''
-  let url = d.gambar.startsWith('http') ? d.gambar : `http://localhost:3000${d.gambar}`
-  if (d.visibility === 'private' && auth?.token) {
-    url += `${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(auth.token)}`
-  }
-  return url
+  return resolveDecorationImageUrl(d)
 }
 
 function onUbahX(e) {
@@ -119,6 +119,26 @@ function putarCepat(derajat) {
   if (!props.selectedItem) return
   const current = Number(props.selectedItem.rotasi || 0)
   emit('update-prop', { key: 'rotasi', value: normalisasiRotasi(current + derajat) })
+}
+
+function onUbahSkala(axis, e) {
+  if (!props.selectedItem) return
+  const val = Number(normalisasiSkala(e.target.value).toFixed(2))
+  e.target.value = val.toFixed(1)
+  const cur = props.selectedItem.transform_3d || {
+    elevationY: 0,
+    rotX: 0,
+    rotZ: 0,
+    scaleX: 1,
+    scaleY: 1,
+    scaleZ: 1,
+    isVisible: true,
+    isLocked: false,
+  }
+  emit('update-prop', {
+    key: 'transform_3d',
+    value: { ...cur, [axis]: val },
+  })
 }
 
 function onUbahJumlah(delta) {
@@ -270,8 +290,23 @@ function onInputJumlah(e) {
             <div class="rounded-[3px] bg-red-50 p-3 text-center">
               <p class="font-semibold text-[#7F1125]">{{ selectedCount }} Objek Dipilih</p>
               <p class="mt-1 text-[0.6875rem] text-slate-600">
-                Geser salah satu objek di kanvas untuk memindahkan bersamaan.
+                Geser salah satu objek di kanvas untuk memindahkan bersamaan. Nilai individual tidak ditampilkan karena multi-seleksi.
               </p>
+            </div>
+            <div class="space-y-1">
+              <p class="text-[0.625rem] font-semibold uppercase tracking-wider text-slate-500">Putar Grup (Poros Bersama)</p>
+              <div class="grid grid-cols-4 gap-1">
+                <button
+                  v-for="deg in [-90, -15, 15, 90]"
+                  :key="deg"
+                  type="button"
+                  class="rounded-md border border-slate-200 bg-white py-1 text-[0.6875rem] font-semibold text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-[#7E131D] transition"
+                  :title="`Putar grup ${deg > 0 ? '+' : ''}${deg}°`"
+                  @click="$emit('rotate-group', deg)"
+                >
+                  {{ deg > 0 ? `+${deg}°` : `${deg}°` }}
+                </button>
+              </div>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               <button type="button" class="rounded-lg border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition" @click="$emit('duplikasi-item')">
@@ -288,7 +323,7 @@ function onInputJumlah(e) {
             <div>
               <p class="text-xs font-semibold text-slate-900">{{ selectedItem.Decoration?.nama_dekorasi }}</p>
               <p class="text-[0.6875rem] text-slate-500">
-                {{ selectedItem.Decoration?.kategori || 'Dekorasi' }} • {{ selectedItem.Decoration?.panjang || 100 }}×{{ selectedItem.Decoration?.lebar || 100 }} cm • {{ rupiah(selectedItem.Decoration?.harga) }}
+                {{ selectedItem.Decoration?.kategori || 'Dekorasi' }} • {{ Math.round(footprintTerpilih.effectiveW) }}×{{ Math.round(footprintTerpilih.effectiveH) }} cm • {{ rupiah(selectedItem.Decoration?.harga) }}
               </p>
             </div>
 
@@ -379,6 +414,37 @@ function onInputJumlah(e) {
                   </button>
                 </div>
               </label>
+            </div>
+
+            <!-- Skala 2D/3D (X / Z) -->
+            <div class="space-y-1 border-t border-slate-100 pt-2.5">
+              <span class="text-[0.6875rem] text-slate-500">Skala (Panjang X / Lebar Z)</span>
+              <div class="grid grid-cols-2 gap-1.5">
+                <label class="block">
+                  <span class="text-[0.625rem] text-slate-500">Skala X</span>
+                  <input
+                    type="number"
+                    min="0.1"
+                    max="10"
+                    step="0.1"
+                    :value="Number(footprintTerpilih.scaleX).toFixed(1)"
+                    class="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-center text-xs font-semibold"
+                    @change="onUbahSkala('scaleX', $event)"
+                  />
+                </label>
+                <label class="block">
+                  <span class="text-[0.625rem] text-slate-500">Skala Z</span>
+                  <input
+                    type="number"
+                    min="0.1"
+                    max="10"
+                    step="0.1"
+                    :value="Number(footprintTerpilih.scaleZ).toFixed(1)"
+                    class="mt-0.5 w-full rounded border border-slate-200 px-1.5 py-1 text-center text-xs font-semibold"
+                    @change="onUbahSkala('scaleZ', $event)"
+                  />
+                </label>
+              </div>
             </div>
 
             <!-- Aksi: Duplikasi & Hapus -->

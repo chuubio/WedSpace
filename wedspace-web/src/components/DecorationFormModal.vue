@@ -1,16 +1,18 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useAuthStore } from '../stores/auth'
 
 const props = defineProps({
   tampil: { type: Boolean, default: false },
   dekorasi: { type: Object, default: null }, // null = Tambah, object = Edit
+  isCommunityAdmin: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['tutup', 'berhasil'])
 
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../config/api'
+import { resolveDecorationImageUrl } from '../utils/mediaUrl'
 
 const form = ref({
   nama_dekorasi: '',
@@ -25,9 +27,30 @@ const form = ref({
 const fileGambar = ref(null)
 const fileModel = ref(null)
 const previewGambar = ref('')
+const namaGambar = ref('')
 const namaModel = ref('')
 const errorForm = ref('')
 const menyimpan = ref(false)
+const inputGambarRef = ref(null)
+const inputModelRef = ref(null)
+const isDraggingGambar = ref(false)
+const isDraggingModel = ref(false)
+let objectUrlPreview = ''
+
+function bersihkanObjectUrl() {
+  if (objectUrlPreview) {
+    URL.revokeObjectURL(objectUrlPreview)
+    objectUrlPreview = ''
+  }
+}
+
+function formatUkuranFile(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return ''
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+onBeforeUnmount(bersihkanObjectUrl)
 
 const kategoriPilihan = [
   'Pelaminan',
@@ -49,9 +72,13 @@ watch(
   ([terbuka, item]) => {
     if (terbuka) {
       errorForm.value = ''
+      bersihkanObjectUrl()
       fileGambar.value = null
       fileModel.value = null
+      namaGambar.value = ''
       namaModel.value = ''
+      isDraggingGambar.value = false
+      isDraggingModel.value = false
 
       if (item) {
         form.value = {
@@ -64,11 +91,7 @@ watch(
           deskripsi: item.deskripsi || '',
         }
         if (item.gambar) {
-          let url = item.gambar.startsWith('http') ? item.gambar : `http://localhost:3000${item.gambar}`
-          if (item.visibility === 'private' && auth.token) {
-            url += `${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(auth.token)}`
-          }
-          previewGambar.value = url
+          previewGambar.value = resolveDecorationImageUrl(item)
         } else {
           previewGambar.value = ''
         }
@@ -93,8 +116,7 @@ watch(
   { immediate: true }
 )
 
-function onPilihGambar(e) {
-  const file = e.target.files?.[0]
+function prosesFileGambar(file) {
   if (!file) return
   if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
     errorForm.value = 'File gambar harus berformat PNG, JPG, atau WebP.'
@@ -105,12 +127,45 @@ function onPilihGambar(e) {
     return
   }
   errorForm.value = ''
+  bersihkanObjectUrl()
   fileGambar.value = file
-  previewGambar.value = URL.createObjectURL(file)
+  namaGambar.value = file.name
+  objectUrlPreview = URL.createObjectURL(file)
+  previewGambar.value = objectUrlPreview
 }
 
-function onPilihModel(e) {
+function onPilihGambar(e) {
   const file = e.target.files?.[0]
+  prosesFileGambar(file)
+  if (e.target) e.target.value = ''
+}
+
+function onDragOverGambar() {
+  isDraggingGambar.value = true
+}
+
+function onDragLeaveGambar(e) {
+  if (e.currentTarget && e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) {
+    return
+  }
+  isDraggingGambar.value = false
+}
+
+function onDropGambar(e) {
+  isDraggingGambar.value = false
+  const file = e.dataTransfer?.files?.[0]
+  prosesFileGambar(file)
+}
+
+function hapusPilihanGambar() {
+  bersihkanObjectUrl()
+  fileGambar.value = null
+  namaGambar.value = ''
+  previewGambar.value = props.dekorasi?.gambar ? resolveDecorationImageUrl(props.dekorasi) : ''
+  if (inputGambarRef.value) inputGambarRef.value.value = ''
+}
+
+function prosesFileModel(file) {
   if (!file) return
   const ext = file.name.split('.').pop().toLowerCase()
   if (!['glb', 'gltf', 'obj', 'dae'].includes(ext)) {
@@ -126,6 +181,35 @@ function onPilihModel(e) {
   errorForm.value = ''
   fileModel.value = file
   namaModel.value = file.name
+}
+
+function onPilihModel(e) {
+  const file = e.target.files?.[0]
+  prosesFileModel(file)
+  if (e.target) e.target.value = ''
+}
+
+function onDragOverModel() {
+  isDraggingModel.value = true
+}
+
+function onDragLeaveModel(e) {
+  if (e.currentTarget && e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) {
+    return
+  }
+  isDraggingModel.value = false
+}
+
+function onDropModel(e) {
+  isDraggingModel.value = false
+  const file = e.dataTransfer?.files?.[0]
+  prosesFileModel(file)
+}
+
+function hapusPilihanModel() {
+  fileModel.value = null
+  namaModel.value = props.dekorasi?.model_3d ? props.dekorasi.model_3d.split('/').pop() : ''
+  if (inputModelRef.value) inputModelRef.value.value = ''
 }
 
 async function simpan() {
@@ -211,10 +295,22 @@ async function simpan() {
         <div class="flex items-center justify-between border-b border-burgundy/15 bg-burgundy-deep px-6 py-4 text-ivory">
           <div>
             <h2 class="font-heading text-xl font-bold text-ivory sm:text-2xl">
-              {{ adalahEdit ? 'Edit Dekorasi' : 'Tambah Dekorasi Baru' }}
+              {{
+                adalahEdit
+                  ? (isCommunityAdmin ? 'Edit Dekorasi Komunitas' : 'Edit Dekorasi')
+                  : (isCommunityAdmin ? 'Tambah Dekorasi Komunitas' : 'Tambah Dekorasi Baru')
+              }}
             </h2>
             <p class="mt-0.5 text-xs text-ivory/70">
-              {{ adalahEdit ? 'Perbarui informasi dekorasi pribadi Anda' : 'Otomatis berstatus Private di Katalog Saya' }}
+              {{
+                adalahEdit
+                  ? (isCommunityAdmin
+                    ? 'Perubahan akan langsung diperbarui di Katalog Komunitas (Public)'
+                    : 'Perbarui informasi dekorasi pribadi Anda')
+                  : (isCommunityAdmin
+                    ? 'Akan dipublikasikan ke Katalog Komunitas (Public) dan dapat digunakan seluruh WO'
+                    : 'Otomatis berstatus Private di Katalog Saya')
+              }}
             </p>
           </div>
           <button
@@ -332,21 +428,69 @@ async function simpan() {
             <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
               Foto / Gambar Dekorasi
             </label>
-            <div class="flex items-center gap-3">
-              <div
-                v-if="previewGambar"
-                class="relative h-18 w-18 flex-shrink-0 overflow-hidden rounded-[3px] bg-champagne"
-              >
-                <img :src="previewGambar" alt="Preview" class="h-full w-full object-cover" />
-              </div>
-              <div class="flex-1">
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  class="cursor-pointer text-xs file:mr-2.5 file:rounded-[3px] file:border file:border-burgundy/30 file:bg-champagne file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-burgundy hover:file:bg-burgundy hover:file:text-ivory"
-                  @change="onPilihGambar"
-                />
-                <p class="mt-1 text-xs text-muted">Format: PNG, JPG, WebP. Maksimal 50 MB.</p>
+            <div
+              role="button"
+              tabindex="0"
+              class="cursor-pointer rounded-[3px] border-2 border-dashed p-3.5 transition"
+              :class="isDraggingGambar
+                ? 'border-crimson bg-crimson/8'
+                : 'border-burgundy/25 bg-champagne/40 hover:border-burgundy/50 hover:bg-champagne/70'"
+              @click="inputGambarRef?.click()"
+              @keydown.enter.prevent="inputGambarRef?.click()"
+              @keydown.space.prevent="inputGambarRef?.click()"
+              @dragenter.prevent="onDragOverGambar"
+              @dragover.prevent="onDragOverGambar"
+              @dragleave.prevent="onDragLeaveGambar"
+              @drop.prevent="onDropGambar"
+            >
+              <input
+                ref="inputGambarRef"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                class="sr-only"
+                @change="onPilihGambar"
+              />
+              <div class="flex items-center gap-3.5">
+                <div
+                  v-if="previewGambar"
+                  class="relative h-18 w-18 flex-shrink-0 overflow-hidden rounded-[3px] border border-burgundy/15 bg-champagne"
+                >
+                  <img :src="previewGambar" alt="Preview" class="h-full w-full object-cover" />
+                </div>
+                <div
+                  v-else
+                  class="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[3px] border border-burgundy/15 bg-ivory text-burgundy/70"
+                >
+                  <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-burgundy">
+                    {{
+                      isDraggingGambar
+                        ? 'Lepaskan file gambar di sini'
+                        : 'Seret & lepas gambar ke sini, atau klik untuk memilih file'
+                    }}
+                  </p>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 rounded-[3px] border border-burgundy/30 bg-ivory px-2.5 py-1 text-[0.7rem] font-semibold text-burgundy">
+                      <i class="fa-solid fa-folder-open text-[0.65rem]"></i>
+                      Pilih File
+                    </span>
+                    <button
+                      v-if="fileGambar"
+                      type="button"
+                      class="rounded-[3px] px-2 py-1 text-[0.7rem] font-semibold text-crimson hover:bg-crimson/10"
+                      @click.stop="hapusPilihanGambar"
+                    >
+                      Batalkan Pilihan
+                    </button>
+                  </div>
+                  <p v-if="fileGambar" class="mt-1.5 truncate text-xs font-semibold text-burgundy">
+                    <i class="fa-solid fa-circle-check mr-1 text-crimson"></i>{{ namaGambar }}
+                    <span class="font-normal text-muted">({{ formatUkuranFile(fileGambar.size) }})</span>
+                  </p>
+                  <p class="mt-1 text-[0.7rem] text-muted">Format: PNG, JPG, WebP. Maksimal 50 MB.</p>
+                </div>
               </div>
             </div>
           </div>
@@ -355,20 +499,63 @@ async function simpan() {
             <label class="ws-eyebrow mb-1.5 block !text-burgundy/80">
               File Model 3D (Opsional)
             </label>
-            <div class="rounded-[3px] bg-champagne/55 p-3 text-xs">
-              <div class="flex items-center gap-2">
-                <i class="fa-solid fa-cube text-base text-crimson"></i>
-                <input
-                  type="file"
-                  accept=".glb,.gltf,.obj,.dae,.skp"
-                  class="flex-1 cursor-pointer text-xs file:mr-2 file:rounded-[3px] file:border file:border-burgundy/30 file:bg-ivory file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-burgundy"
-                  @change="onPilihModel"
-                />
+            <div
+              role="button"
+              tabindex="0"
+              class="cursor-pointer rounded-[3px] border-2 border-dashed p-3.5 text-xs transition"
+              :class="isDraggingModel
+                ? 'border-crimson bg-crimson/8'
+                : 'border-burgundy/25 bg-champagne/55 hover:border-burgundy/50 hover:bg-champagne/80'"
+              @click="inputModelRef?.click()"
+              @keydown.enter.prevent="inputModelRef?.click()"
+              @keydown.space.prevent="inputModelRef?.click()"
+              @dragenter.prevent="onDragOverModel"
+              @dragover.prevent="onDragOverModel"
+              @dragleave.prevent="onDragLeaveModel"
+              @drop.prevent="onDropModel"
+            >
+              <input
+                ref="inputModelRef"
+                type="file"
+                accept=".glb,.gltf,.obj,.dae,.skp"
+                class="sr-only"
+                @change="onPilihModel"
+              />
+              <div class="flex items-center gap-3.5">
+                <div
+                  class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-[3px] border border-burgundy/15 bg-ivory text-crimson"
+                >
+                  <i class="fa-solid fa-cube text-lg"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-semibold text-burgundy">
+                    {{
+                      isDraggingModel
+                        ? 'Lepaskan file model 3D di sini'
+                        : 'Seret & lepas file 3D ke sini, atau klik untuk memilih file'
+                    }}
+                  </p>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                    <span class="inline-flex items-center gap-1.5 rounded-[3px] border border-burgundy/30 bg-ivory px-2.5 py-1 text-[0.7rem] font-semibold text-burgundy">
+                      <i class="fa-solid fa-folder-open text-[0.65rem]"></i>
+                      Pilih File
+                    </span>
+                    <button
+                      v-if="fileModel"
+                      type="button"
+                      class="rounded-[3px] px-2 py-1 text-[0.7rem] font-semibold text-crimson hover:bg-crimson/10"
+                      @click.stop="hapusPilihanModel"
+                    >
+                      Batalkan Pilihan
+                    </button>
+                  </div>
+                  <p v-if="namaModel" class="mt-1.5 truncate font-semibold text-burgundy">
+                    <i class="fa-solid fa-circle-check mr-1 text-crimson"></i>File: {{ namaModel }}
+                    <span v-if="fileModel" class="font-normal text-muted">({{ formatUkuranFile(fileModel.size) }})</span>
+                  </p>
+                  <p class="mt-1 text-[0.7rem] text-muted">Format: .glb, .gltf, .obj, atau .dae (ekspor SketchUp). Maksimal 50 MB.</p>
+                </div>
               </div>
-              <p v-if="namaModel" class="mt-1.5 font-semibold text-burgundy">
-                <i class="fa-solid fa-circle-check mr-1 text-crimson"></i>File: {{ namaModel }}
-              </p>
-              <p class="mt-1 text-xs text-muted">Format: .glb, .gltf, .obj, atau .dae (ekspor SketchUp). Maksimal 50 MB.</p>
             </div>
           </div>
 
@@ -399,7 +586,11 @@ async function simpan() {
             >
               <i v-if="menyimpan" class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>
               <i v-else class="fa-solid fa-floppy-disk mr-1.5"></i>
-              {{ menyimpan ? 'Menyimpan…' : (adalahEdit ? 'Simpan Perubahan' : 'Tambah Dekorasi') }}
+              {{
+                menyimpan
+                  ? 'Menyimpan…'
+                  : (adalahEdit ? 'Simpan Perubahan' : (isCommunityAdmin ? 'Tambah ke Katalog Komunitas' : 'Tambah Dekorasi'))
+              }}
             </button>
           </div>
         </form>

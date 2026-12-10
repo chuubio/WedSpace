@@ -27,18 +27,15 @@
           </ul>
         </div>
 
-        <!-- Contact Column -->
+        <!-- Legal & Info Column -->
         <div class="lg:col-span-3">
-          <p class="text-[0.68rem] font-medium uppercase tracking-[0.2em] text-ivory/55">Kontak</p>
+          <p class="text-[0.68rem] font-medium uppercase tracking-[0.2em] text-ivory/55">Privasi &amp; Dukungan</p>
           <ul class="mt-3 space-y-2 text-sm text-rose-mist">
-            <li class="flex items-center gap-2.5">
-              <i class="fa-regular fa-envelope text-xs text-ivory/60"></i>
-              <span>halo@wedspace.id</span>
-            </li>
-            <li class="flex items-center gap-2.5">
-              <i class="fa-solid fa-location-dot text-xs text-ivory/60"></i>
-              <span>Balikpapan, Indonesia</span>
-            </li>
+            <li><RouterLink to="/kebijakan-privasi" class="transition-colors hover:text-ivory">Kebijakan Privasi</RouterLink></li>
+            <li><RouterLink to="/syarat-ketentuan" class="transition-colors hover:text-ivory">Syarat &amp; Ketentuan</RouterLink></li>
+            <li><RouterLink to="/pengungkapan-ai" class="transition-colors hover:text-ivory">Pengungkapan AI</RouterLink></li>
+            <li><RouterLink to="/penghapusan-data" class="transition-colors hover:text-ivory">Penghapusan Data</RouterLink></li>
+            <li><RouterLink to="/kontak-dukungan" class="transition-colors hover:text-ivory">Kontak Dukungan</RouterLink></li>
           </ul>
         </div>
       </div>

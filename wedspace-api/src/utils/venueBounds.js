@@ -36,13 +36,15 @@ function hitungDimensiRotasi(panjang, lebar, rotasiDeg = 0) {
   };
 }
 
-function hitungBatasPosisi2D(panjangCm, lebarCm, rotasiDeg, venueWidthCm, venueHeightCm) {
+function hitungBatasPosisi2D(panjangCm, lebarCm, rotasiDeg, venueWidthCm, venueHeightCm, scaleOpts = null) {
   const w = Number(panjangCm);
   const h = Number(lebarCm);
   const vW = Number(venueWidthCm);
   const vH = Number(venueHeightCm);
+  const sX = scaleOpts?.scaleX !== undefined ? Math.abs(Number(scaleOpts.scaleX)) : 1;
+  const sZ = scaleOpts?.scaleZ !== undefined ? Math.abs(Number(scaleOpts.scaleZ)) : 1;
 
-  const { rotatedWidth, rotatedHeight } = hitungDimensiRotasi(w, h, rotasiDeg);
+  const { rotatedWidth, rotatedHeight } = hitungDimensiRotasi(w * sX, h * sZ, rotasiDeg);
   const offsetX = (rotatedWidth - w) / 2;
   const offsetY = (rotatedHeight - h) / 2;
 
@@ -112,7 +114,27 @@ function validasiItem2D(item, dekorasi, proyek, index = 0) {
   const py = Number(item.posisi_y);
   const rot = Number(item.rotasi ?? 0);
 
-  const bounds = hitungBatasPosisi2D(w, h, rot, venue.venueWidthCm, venue.venueHeightCm);
+  const t3 = item.transform_3d || {};
+  const rawScaleX = t3.scaleX !== undefined ? t3.scaleX : 1;
+  const rawScaleZ = t3.scaleZ !== undefined ? t3.scaleZ : 1;
+  if (!isFiniteNumber(rawScaleX) || !isFiniteNumber(rawScaleZ)) {
+    return {
+      ok: false,
+      pesan: `Skala transform_3d pada "${dekorasi.nama_dekorasi}" harus berupa angka valid.`,
+      field: 'transform_3d.scale',
+    };
+  }
+  const sX = Math.abs(Number(rawScaleX));
+  const sZ = Math.abs(Number(rawScaleZ));
+  if (sX < 0.05 || sX > 20 || sZ < 0.05 || sZ > 20) {
+    return {
+      ok: false,
+      pesan: `Skala dekorasi "${dekorasi.nama_dekorasi}" harus berada dalam rentang 0.05–20.`,
+      field: 'transform_3d.scale',
+    };
+  }
+
+  const bounds = hitungBatasPosisi2D(w, h, rot, venue.venueWidthCm, venue.venueHeightCm, { scaleX: sX, scaleZ: sZ });
   if (bounds.melebihiVenue) {
     return {
       ok: false,

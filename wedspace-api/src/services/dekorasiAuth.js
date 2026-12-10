@@ -1,4 +1,5 @@
 const { Op } = require('sequelize');
+const { buildSignedMediaUrl } = require('./mediaTokenService');
 
 /**
  * Service otorisasi dekorasi berdasarkan konsep Hybrid Decoration Catalog.
@@ -8,6 +9,16 @@ function adalahPemilik(user, dekorasi) {
   if (!user || !dekorasi) return false;
   if (user.role !== 'wo') return false;
   return Boolean(dekorasi.created_by_user_id && dekorasi.created_by_user_id === user.id);
+}
+
+function adalahPemilikAdmin(user, dekorasi) {
+  if (!user || !dekorasi) return false;
+  if (user.role !== 'admin') return false;
+  return Boolean(
+    dekorasi.created_by_user_id === null &&
+    dekorasi.created_by_admin_id &&
+    Number(dekorasi.created_by_admin_id) === Number(user.id)
+  );
 }
 
 function bisaMelihatDekorasi(user, dekorasi) {
@@ -27,13 +38,13 @@ function bisaMelihatDekorasi(user, dekorasi) {
 }
 
 function bisaMengubahDekorasi(user, dekorasi) {
-  // Hanya WO pemilik yang boleh mengubah dekorasi miliknya
-  return adalahPemilik(user, dekorasi);
+  // WO pemilik atau Admin pembuat dekorasi komunitas yang boleh mengubah dekorasi
+  return adalahPemilik(user, dekorasi) || adalahPemilikAdmin(user, dekorasi);
 }
 
 function bisaMenghapusDekorasi(user, dekorasi) {
-  // Hanya WO pemilik yang boleh menghapus / menonaktifkan dekorasi
-  return adalahPemilik(user, dekorasi);
+  // WO pemilik atau Admin pembuat dekorasi komunitas yang boleh menonaktifkan / mengarsipkan
+  return adalahPemilik(user, dekorasi) || adalahPemilikAdmin(user, dekorasi);
 }
 
 function bisaMengubahVisibilitas(user, dekorasi) {
@@ -69,16 +80,35 @@ function namaKontributor(dekorasi) {
   return 'Kontributor Komunitas';
 }
 
+function attachSignedMediaUrls(dekorasiObj, user) {
+  if (!dekorasiObj || typeof dekorasiObj !== 'object') return dekorasiObj;
+  const isOwner = Boolean(user && user.role === 'wo' && dekorasiObj.created_by_user_id === user.id);
+  if (dekorasiObj.visibility === 'private' && isOwner) {
+    if (dekorasiObj.gambar && String(dekorasiObj.gambar).startsWith('/uploads/gambar/')) {
+      dekorasiObj.gambar_signed_url = buildSignedMediaUrl(dekorasiObj.gambar, user);
+    }
+    if (dekorasiObj.model_3d && String(dekorasiObj.model_3d).startsWith('/uploads/model/')) {
+      dekorasiObj.model_3d_signed_url = buildSignedMediaUrl(dekorasiObj.model_3d, user);
+    }
+  }
+  return dekorasiObj;
+}
+
 function formatDekorasiRespons(dekorasi, user) {
   const json = typeof dekorasi.toJSON === 'function' ? dekorasi.toJSON() : { ...dekorasi };
   const kontributor = namaKontributor(dekorasi);
   const is_owner = Boolean(user && user.role === 'wo' && json.created_by_user_id === user.id);
+  const is_admin_owner = adalahPemilikAdmin(user, json);
 
-  return {
-    ...json,
-    kontributor,
-    is_owner,
-  };
+  return attachSignedMediaUrls(
+    {
+      ...json,
+      kontributor,
+      is_owner,
+      is_admin_owner,
+    },
+    user
+  );
 }
 
 function filterKatalogAkses(user) {
@@ -104,12 +134,14 @@ function filterKatalogAkses(user) {
 
 module.exports = {
   adalahPemilik,
+  adalahPemilikAdmin,
   bisaMelihatDekorasi,
   bisaMengubahDekorasi,
   bisaMenghapusDekorasi,
   bisaMengubahVisibilitas,
   bisaMenggunakanDekorasi,
   namaKontributor,
+  attachSignedMediaUrls,
   formatDekorasiRespons,
   filterKatalogAkses,
 };

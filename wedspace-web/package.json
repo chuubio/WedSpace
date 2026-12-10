@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:unit": "node tests/test_f01_memory_lifecycle.mjs && node tests/test_wall_bounds_sync.mjs && node tests/test_f04_opening_highlight.mjs && node tests/test_f05_opening_overlap.mjs && node tests/test_f06_model_feedback.mjs && node tests/test_f07_state_sync.mjs && node tests/test_f08_venue_reclamp.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
@@ -18,6 +21,7 @@
     "vue-router": "^5.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@vitejs/plugin-vue": "^6.0.8",
     "vite": "^8.2.2",
     "vite-plugin-vue-devtools": "^8.2.1"

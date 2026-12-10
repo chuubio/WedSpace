@@ -44,12 +44,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
         @click.self="!menyimpan && $emit('batal')"
       >
         <div class="ws-paper-card relative w-full max-w-[400px] overflow-hidden">
-          <div class="border-b border-burgundy/12 bg-burgundy-deep px-5 py-3">
-            <p class="text-[0.65rem] font-medium uppercase tracking-[0.18em] text-ivory/80">
-              {{ labelWorkspace }}
-            </p>
-          </div>
-          <div class="px-6 py-5">
+          <div class="px-6 py-6">
             <h2 id="ws-unsaved-title" class="font-heading text-xl font-bold leading-snug text-burgundy">
               {{ judul }}
             </h2>

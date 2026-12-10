@@ -5,7 +5,7 @@ import DecorationCard from '../components/DecorationCard.vue'
 import DecorationDetailModal from '../components/DecorationDetailModal.vue'
 
 const auth = useAuthStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../config/api'
 
 const daftar = ref([])
 const sibuk = ref(false)

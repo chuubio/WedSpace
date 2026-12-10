@@ -6,7 +6,7 @@ import StatCard from '../components/StatCard.vue'
 
 const auth = useAuthStore()
 const sub = useSubscriptionStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../config/api'
 
 const adalahAdmin = computed(() => auth.adalahAdmin)
 
@@ -33,7 +33,7 @@ async function muat() {
   error.value = ''
   try {
     if (adalahAdmin.value) {
-      const res = await fetch(`${API}/dekorasi`, { headers: auth.authHeader() })
+      const res = await fetch(`${API}/dekorasi?include_inactive=true`, { headers: auth.authHeader() })
       const data = await res.json()
       if (!res.ok) throw new Error(data.pesan || 'Gagal memuat data dekorasi.')
       dataDekorasi.value = data.data
@@ -95,6 +95,27 @@ onMounted(() => {
           <span class="mt-0.5 block text-sm text-muted">
             Tinjau data dekorasi platform dan komunitas beserta harga dan ukurannya.
             <template v-if="totalKategori"> Terdapat {{ totalKategori }} kategori.</template>
+          </span>
+        </span>
+      </span>
+      <span class="ws-btn-cherry px-5 py-2.5">
+        Buka <i class="fa-solid fa-arrow-right ml-2 text-xs"></i>
+      </span>
+    </RouterLink>
+
+    <RouterLink
+      to="/admin/langganan"
+      class="ws-paper-card ws-paper-card-hover flex flex-wrap items-center justify-between gap-4 p-6"
+    >
+      <span class="flex items-center gap-4">
+        <span class="flex h-11 w-11 flex-none items-center justify-center rounded-[3px] bg-crimson text-base text-ivory">
+          <i class="fa-solid fa-crown"></i>
+        </span>
+        <span>
+          <span class="ws-eyebrow block !text-crimson">Hak Akses &amp; Audit</span>
+          <span class="font-heading mt-0.5 block text-xl font-bold text-burgundy">Manajemen Langganan WO</span>
+          <span class="mt-0.5 block text-sm text-muted">
+            Pantau paket Free/Premium WO, kelola pemberian Premium manual, dan tinjau riwayat pembayaran serta audit.
           </span>
         </span>
       </span>

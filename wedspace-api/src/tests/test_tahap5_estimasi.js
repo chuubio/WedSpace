@@ -1,4 +1,9 @@
-require('dotenv').config();
+const {
+  requireAiValidationEnvironment,
+  assertAiValidationDbActive,
+  assertMigration013Present,
+} = require('../config/loadAiValidationEnvironment');
+requireAiValidationEnvironment();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const {
@@ -52,7 +57,8 @@ async function request(url, options = {}) {
 }
 
 async function runTahap5Tests() {
-  await sequelize.authenticate();
+  await assertAiValidationDbActive(sequelize);
+  await assertMigration013Present(sequelize);
 
   const hash = await bcrypt.hash('password123', 10);
   const [woA] = await User.findOrCreate({

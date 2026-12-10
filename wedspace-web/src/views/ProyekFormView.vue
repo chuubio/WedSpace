@@ -9,7 +9,7 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const sub = useSubscriptionStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../config/api'
 
 const modeEdit = computed(() => !!route.params.id)
 const awal = ref({})

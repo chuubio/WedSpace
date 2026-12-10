@@ -1,0 +1,453 @@
+{
+  "timestamp": "2026-12-09T06:22:38.611Z",
+  "model": "gemini-3.6-flash",
+  "timeoutMs": 15000,
+  "liveCallsMade": 10,
+  "liveSuccessCount": 9,
+  "liveFailureCount": 1,
+  "totalCost2026Usd": 0.115075,
+  "totalCost2027Usd": 0.230151,
+  "runs": [
+    {
+      "configId": "Baseline",
+      "configLabel": "Full Catalog + Default Thinking",
+      "useFilter": false,
+      "thinkingLevel": "default",
+      "scenarioId": "B_WS",
+      "catalogSize": 30,
+      "candidateCount": 30,
+      "filterMs": 0.02,
+      "validationMs": 60.32,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 7498,
+      "inputTokens": 4006,
+      "outputTokens": 427,
+      "thinkingTokens": 1068,
+      "cost2026Usd": 0.008611,
+      "cost2027Usd": 0.017222,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Validated 7 items across 4 categories; cost Rp 22.400.000."
+        ],
+        "details": {
+          "proposalValidationOk": true,
+          "validCatalogCount": 7,
+          "fabricatedIds": 0,
+          "createAndAddCount": 0
+        }
+      }
+    },
+    {
+      "configId": "Baseline",
+      "configLabel": "Full Catalog + Default Thinking",
+      "useFilter": false,
+      "thinkingLevel": "default",
+      "scenarioId": "C_WS",
+      "catalogSize": 60,
+      "candidateCount": 60,
+      "filterMs": 0.01,
+      "validationMs": 0.85,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 6788,
+      "inputTokens": 7303,
+      "outputTokens": 136,
+      "thinkingTokens": 1336,
+      "cost2026Usd": 0.010997,
+      "cost2027Usd": 0.021995,
+      "evaluation": {
+        "weightedScore": 40,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 60,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 15,
+          "budgetDimension": 50,
+          "relevance": 0,
+          "reliability": 100
+        },
+        "failures": [
+          "Backend buildValidatedProposal rejected AI actions: Data struktur AI kosong atau tidak valid.",
+          "Failed to create structural wall via add_structure.",
+          "Failed to create structural door via add_structure.",
+          "Missing requested categories: Pelaminan, Meja, Photobooth"
+        ],
+        "notes": [
+          "Door did not explicitly reference wall temp_id via parent_id.",
+          "Requested 4 round banquet tables, got 0.",
+          "Actions: 0 add_existing (0 valid), 1 add_structure (wall=false, door=false, linked=false), 0 create_and_add; buildValidatedProposal=false (0 validated items)."
+        ],
+        "details": {
+          "actionCount": 1,
+          "validCatalogCount": 0,
+          "fabricatedIds": 0,
+          "createAndAddCount": 0,
+          "hasWall": false,
+          "hasDoor": false,
+          "doorLinked": false,
+          "proposalValidationOk": false
+        }
+      }
+    },
+    {
+      "configId": "A",
+      "configLabel": "Filtered Catalog + Default Thinking",
+      "useFilter": true,
+      "thinkingLevel": "default",
+      "scenarioId": "B_WS",
+      "catalogSize": 30,
+      "candidateCount": 25,
+      "filterMs": 3.39,
+      "validationMs": 0.39,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 10738,
+      "inputTokens": 3480,
+      "outputTokens": 435,
+      "thinkingTokens": 2058,
+      "cost2026Usd": 0.011959,
+      "cost2027Usd": 0.023917,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Validated 7 items across 4 categories; cost Rp 22.400.000."
+        ],
+        "details": {
+          "proposalValidationOk": true,
+          "validCatalogCount": 7,
+          "fabricatedIds": 0,
+          "createAndAddCount": 0
+        }
+      }
+    },
+    {
+      "configId": "A",
+      "configLabel": "Filtered Catalog + Default Thinking",
+      "useFilter": true,
+      "thinkingLevel": "default",
+      "scenarioId": "C_WS",
+      "catalogSize": 60,
+      "candidateCount": 25,
+      "filterMs": 10.1,
+      "validationMs": 0.02,
+      "returnedModel": null,
+      "ok": false,
+      "timedOut": true,
+      "httpStatus": null,
+      "errorCategory": "TIMEOUT",
+      "errorMessage": "GEMINI_TIMEOUT",
+      "providerLatencyMs": 15009,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "thinkingTokens": 0,
+      "cost2026Usd": 0,
+      "cost2027Usd": 0,
+      "evaluation": {
+        "weightedScore": 0,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 0
+        },
+        "failures": [
+          "Request failed or timed out: TIMEOUT"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "configId": "B",
+      "configLabel": "Full Catalog + Low Thinking",
+      "useFilter": false,
+      "thinkingLevel": "low",
+      "scenarioId": "B_WS",
+      "catalogSize": 30,
+      "candidateCount": 30,
+      "filterMs": 0,
+      "validationMs": 1.31,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 2922,
+      "inputTokens": 4006,
+      "outputTokens": 458,
+      "thinkingTokens": 0,
+      "cost2026Usd": 0.004722,
+      "cost2027Usd": 0.009444,
+      "evaluation": {
+        "weightedScore": 90.5,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 80,
+          "relevance": 25,
+          "reliability": 100
+        },
+        "failures": [
+          "Missing requested categories: Karpet, Meja, Photobooth"
+        ],
+        "notes": [
+          "Requested 4 tables, got 0.",
+          "Validated 1 items across 1 categories; cost Rp 14.500.000."
+        ],
+        "details": {
+          "proposalValidationOk": true,
+          "validCatalogCount": 1,
+          "fabricatedIds": 0,
+          "createAndAddCount": 0
+        }
+      }
+    },
+    {
+      "configId": "B",
+      "configLabel": "Full Catalog + Low Thinking",
+      "useFilter": false,
+      "thinkingLevel": "low",
+      "scenarioId": "C_WS",
+      "catalogSize": 60,
+      "candidateCount": 60,
+      "filterMs": 0.01,
+      "validationMs": 1.55,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 14821,
+      "inputTokens": 7303,
+      "outputTokens": 4080,
+      "thinkingTokens": 0,
+      "cost2026Usd": 0.020777,
+      "cost2027Usd": 0.041555,
+      "evaluation": {
+        "weightedScore": 5,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 100
+        },
+        "failures": [
+          "Malformed JSON: Unterminated string in JSON at position 4360 (line 6 column 4009)"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "configId": "C",
+      "configLabel": "Filtered Catalog + Low Thinking",
+      "useFilter": true,
+      "thinkingLevel": "low",
+      "scenarioId": "B_WS",
+      "catalogSize": 30,
+      "candidateCount": 25,
+      "filterMs": 0.79,
+      "validationMs": 0.16,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 2865,
+      "inputTokens": 3480,
+      "outputTokens": 431,
+      "thinkingTokens": 0,
+      "cost2026Usd": 0.004226,
+      "cost2027Usd": 0.008452,
+      "evaluation": {
+        "weightedScore": 100,
+        "breakdown": {
+          "catalogSelection": 100,
+          "structuredJson": 100,
+          "indonesianUnderstanding": 100,
+          "venueSpatial": 100,
+          "budgetDimension": 100,
+          "relevance": 100,
+          "reliability": 100
+        },
+        "failures": [],
+        "notes": [
+          "Validated 7 items across 4 categories; cost Rp 22.400.000."
+        ],
+        "details": {
+          "proposalValidationOk": true,
+          "validCatalogCount": 7,
+          "fabricatedIds": 0,
+          "createAndAddCount": 0
+        }
+      }
+    },
+    {
+      "configId": "C",
+      "configLabel": "Filtered Catalog + Low Thinking",
+      "useFilter": true,
+      "thinkingLevel": "low",
+      "scenarioId": "C_WS",
+      "catalogSize": 60,
+      "candidateCount": 25,
+      "filterMs": 0.78,
+      "validationMs": 0.05,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 13591,
+      "inputTokens": 3510,
+      "outputTokens": 4080,
+      "thinkingTokens": 0,
+      "cost2026Usd": 0.017933,
+      "cost2027Usd": 0.035865,
+      "evaluation": {
+        "weightedScore": 5,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 100
+        },
+        "failures": [
+          "Malformed JSON: Unterminated string in JSON at position 4331 (line 1 column 4332)"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    },
+    {
+      "configId": "D",
+      "configLabel": "Filtered Catalog + Minimal Thinking",
+      "useFilter": true,
+      "thinkingLevel": "minimal",
+      "scenarioId": "B_WS",
+      "catalogSize": 30,
+      "candidateCount": 25,
+      "filterMs": 0.61,
+      "validationMs": 0.06,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 14720,
+      "inputTokens": 3480,
+      "outputTokens": 4081,
+      "thinkingTokens": 0,
+      "cost2026Usd": 0.017914,
+      "cost2027Usd": 0.035828,
+      "evaluation": {
+        "weightedScore": 5,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 100
+        },
+        "failures": [
+          "Malformed JSON: Unterminated string in JSON at position 10513 (line 1 column 10514)"
+        ],
+        "notes": [],
+        "details": {
+          "proposalValidationOk": false
+        }
+      }
+    },
+    {
+      "configId": "D",
+      "configLabel": "Filtered Catalog + Minimal Thinking",
+      "useFilter": true,
+      "thinkingLevel": "minimal",
+      "scenarioId": "C_WS",
+      "catalogSize": 60,
+      "candidateCount": 25,
+      "filterMs": 1.17,
+      "validationMs": 0.05,
+      "returnedModel": "gemini-3.6-flash",
+      "ok": true,
+      "timedOut": false,
+      "httpStatus": 200,
+      "errorCategory": null,
+      "errorMessage": null,
+      "providerLatencyMs": 14696,
+      "inputTokens": 3510,
+      "outputTokens": 4081,
+      "thinkingTokens": 0,
+      "cost2026Usd": 0.017936,
+      "cost2027Usd": 0.035873,
+      "evaluation": {
+        "weightedScore": 5,
+        "breakdown": {
+          "catalogSelection": 0,
+          "structuredJson": 0,
+          "indonesianUnderstanding": 0,
+          "venueSpatial": 0,
+          "budgetDimension": 0,
+          "relevance": 0,
+          "reliability": 100
+        },
+        "failures": [
+          "Malformed JSON: Unterminated string in JSON at position 4384 (line 6 column 4005)"
+        ],
+        "notes": [],
+        "details": {}
+      }
+    }
+  ]
+}

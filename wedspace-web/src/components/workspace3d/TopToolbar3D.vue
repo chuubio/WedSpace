@@ -12,7 +12,7 @@ defineProps({
   showGrid: { type: Boolean, default: true },
   activeViewPreset: { type: String, default: 'perspective' },
   noteCount: { type: Number, default: 0 },
-  activeRightDrawer: { type: String, default: null }, // null | 'notes' | 'ai'
+  activeRightDrawer: { type: String, default: null }, // null | 'notes' | 'recommendations' | 'bulk'
   leftOpen: { type: Boolean, default: true },
   themeMode: { type: String, default: 'light' }, // 'light' | 'dark'
 })
@@ -68,7 +68,7 @@ defineEmits([
       </div>
     </button>
 
-    <!-- 2. Floating Sharp Toolbar Tengah: Alat Studio 3D + Catatan + AI + Estimasi + Simpan -->
+    <!-- 2. Floating Sharp Toolbar Tengah: Alat Studio 3D + Catatan + Rekomendasi + Estimasi + Simpan -->
     <div class="pointer-events-auto mx-auto flex h-10 md:h-11 xl:h-12 max-w-full min-w-0 items-center gap-0.5 xl:gap-1 overflow-x-auto overflow-y-hidden rounded-[4px] bg-ivory/95 px-1.5 sm:px-2 xl:px-2.5 shadow-[0_6px_20px_rgba(44,2,6,0.14)] backdrop-blur-md">
       <!-- Urungkan / Ulangi -->
       <button
@@ -215,7 +215,7 @@ defineEmits([
 
       <div class="mx-0.5 h-4 w-px flex-shrink-0 bg-burgundy/20"></div>
 
-      <!-- Catatan WO, Asisten AI, Estimasi, Simpan -->
+      <!-- Catatan WO, Rekomendasi Tersimpan, Estimasi, Simpan -->
       <button
         type="button"
         class="relative flex h-7 w-7 xl:h-8 xl:w-8 flex-shrink-0 items-center justify-center rounded-[3px] text-[0.6875rem] xl:text-xs transition"
@@ -235,11 +235,23 @@ defineEmits([
       <button
         type="button"
         class="flex h-7 w-7 xl:h-8 xl:w-8 flex-shrink-0 items-center justify-center rounded-[3px] text-[0.6875rem] xl:text-xs transition"
-        :class="activeRightDrawer === 'ai' ? 'bg-[#7E131D] text-ivory' : 'text-burgundy hover:bg-champagne'"
-        title="Asisten AI Workspace"
-        @click="$emit('toggle-drawer', 'ai')"
+        :class="activeRightDrawer === 'recommendations' ? 'bg-[#7E131D] text-ivory' : 'text-burgundy hover:bg-champagne'"
+        title="Rekomendasi Tersimpan"
+        aria-label="Rekomendasi Tersimpan"
+        @click="$emit('toggle-drawer', 'recommendations')"
       >
-        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <i class="fa-solid fa-bookmark"></i>
+      </button>
+
+      <button
+        type="button"
+        class="flex h-7 w-7 xl:h-8 xl:w-8 flex-shrink-0 items-center justify-center rounded-[3px] text-[0.6875rem] xl:text-xs transition"
+        :class="activeRightDrawer === 'bulk' ? 'bg-[#7E131D] text-ivory' : 'text-burgundy hover:bg-champagne'"
+        title="Susun Massal"
+        aria-label="Susun Massal"
+        @click="$emit('toggle-drawer', 'bulk')"
+      >
+        <i class="fa-solid fa-table-cells"></i>
       </button>
 
       <RouterLink

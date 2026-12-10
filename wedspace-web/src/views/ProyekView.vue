@@ -7,7 +7,7 @@ import ConfirmModal from '../components/ConfirmModal.vue'
 
 const auth = useAuthStore()
 const sub = useSubscriptionStore()
-const API = 'http://localhost:3000/api'
+import { API_URL as API } from '../config/api'
 
 const daftar = ref([])
 const sibuk = ref(false)

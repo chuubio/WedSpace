@@ -11,6 +11,8 @@ const TEXTURE_SLOTS = [
   'alphaMap',
   'lightMap',
   'envMap',
+  'specularColorMap',
+  'specularIntensityMap',
 ]
 
 // Melacak kepemilikan resource cache & status disposal untuk mencegah double-dispose
